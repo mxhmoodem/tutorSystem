@@ -10,6 +10,17 @@
 
 ---
 
+> **v5 · December 2026 audit rulings** (plan decisions #64–#71; `docs/AUDIT-REPORT.md` §7.1).
+> - **Sessions (#64):** the browser holds a short-lived access token in memory only. The refresh token is an HttpOnly `__Host-` cookie on the API, exchanged at the new `POST /v1/auth/refresh` and revoked at `POST /v1/auth/logout`.
+> - **Messages are immutable (#65):** `messages.edited_at` is gone and nobody can UPDATE a message. A class post's or comment's body can't change either (soft delete only).
+> - **Audited reads (#66):** `student_health`, `safeguarding_incidents` and `safeguarding_incident_notes` have no direct SELECT. They are read only through `read_student_health`, `list_incidents`, `open_incident` and `student_chronology`, each writing an `audit_log` row per read. Those RPCs replace `v_open_incidents` and `v_incident_timeline`.
+> - **Restricted writes are RPC-only (#67):** a teacher writes a class background through `set_class_background`. `centres.code*`, `accounts.owner_profile_id` / `allegations_contact_profile_id` / `status`, and every `memberships` write go through their RPCs.
+> - **Allegations contact (#68):** new `accounts.allegations_contact_profile_id`. A concern about the account owner is readable by that person, never by the owner.
+> - **What pupils see of staff (#69):** the new `my_staff()`, covering the teachers and cover teachers of the pupil's classes, and the staff members of the pupil's own conversations.
+> - **Homework attempts count on submit (#70).**
+> - **Platform owner needs two-factor (#71):** `is_superadmin()` requires an AAL2 session.
+> - **Also new:** `centre_risk_settings` (typed at-risk thresholds), `export_timesheets` (the only path to `exported`), `POST /v1/invites/:token/accept`, `invoices.pdf_file_id`, `rate_limit_counters` (the Postgres rate-limit store for public endpoints, decision #14). `set_active_term` is audited. Helpers live in the `private` schema. Session generation is bounded by the class's term.
+
 > **v5 · September 2026 class backgrounds** (plan decision #63). A class's background — behind its banner and its class cards — is two nullable columns on **`classes`**: `cover_preset_id` (one of 48 colour × pattern presets) and `cover_icon_id` (an icon id, or `'none'`). Only an explicit choice is stored; NULL derives the background from the subject at read time. The one write is **`PUT /v1/classes/:id/background`** (new), which validates against the shared registry: a centre admin may change any class in their centre, a teacher only their own classes, and those two columns are the only part of `classes` a teacher can write. Replaces `class_settings.banner_theme`.
 >
 > **v5 · September 2026 student-surface rulings** (plan decisions #56–#62). A pupil's comparison with classmates is now two typed flags: `centre_privacy_settings` gains **`show_class_average_to_students`** (default off), beside the existing rank flag. A planned lesson can be shared with its class (**`lesson_plans.share_with_class`**, default off), and pupils read their planned lessons through the new **`v_my_lesson_plans`**. It returns the lesson's title, topic and objectives only when shared, and never its notes or reflection. For a `lesson` context, a pupil enrolled in a class the lesson is planned for counts as a viewer of its student-visible `resource_links`. `user_preferences` loses the unbuilt accessibility and nudge columns (`text_size`, `high_contrast`, `dyslexia_font`, `streak_nudges`, `reminder_lead`) and `share_with_guardian`: the features are deferred with their design recorded, and guardian report sharing is centre policy. A pupil's `notification_prefs` are `in_app` only. Pupils aged 13+ file their own subject access request with the new RPC **`request_my_data`**, and change their own PIN or password through **`POST /v1/auth/student/credential`**.
@@ -38,7 +49,7 @@
 
 All tenant tables carry `account_id uuid` and (where centre-scoped) `centre_id uuid` for RLS, plus `created_at timestamptz default now()`. Audited/mutable tables add `updated_at`.
 
-**Settings that an invariant, RLS policy or derived view reads are typed columns on a per-domain settings row** — `centre_register_settings`, `centre_timesheet_policy`, `centre_report_settings`, `centre_invoice_settings`, `centre_privacy_settings`, `comms_settings` — one row per centre, created with the centre by `provision_account` / `create_centre`, which also seed that centre's `invoice_sequences` row; `class_settings` is created by an INSERT trigger on `classes`. `centre_settings` keeps only presentation-level blobs (branding, setup checklist, user-facing defaults) that nothing in the database reads. A setting that gates a write (e.g. a publish standard) is enforced inside the RPC, never only in the UI.
+**Settings that an invariant, RLS policy or derived view reads are typed columns on a per-domain settings row** — `centre_register_settings`, `centre_timesheet_policy`, `centre_report_settings`, `centre_invoice_settings`, `centre_privacy_settings`, `centre_risk_settings`, `comms_settings` — one row per centre, created with the centre by `provision_account` / `create_centre`, which also seed that centre's `invoice_sequences` row; `class_settings` is created by an INSERT trigger on `classes`. `centre_settings` keeps only presentation-level blobs (branding, setup checklist, user-facing defaults) that nothing in the database reads. A setting that gates a write (e.g. a publish standard) is enforced inside the RPC, never only in the UI.
 
 **Derive, don't store.** Metrics, statuses and lifecycle states are computed at read time in `v_*` views. The documented exceptions are business designations (`terms.is_active`) and **snapshots** — values copied at a moment so a finished document never changes later (issued invoice totals, a published report's predicted grade, a submission's `is_late`, an exported timesheet amount).
 
@@ -61,7 +72,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 
 ## Part I — Database tables
 
-~125 tables across twelve domains. Columns marked **⚠ special category** hold UK GDPR Article 9 data and carry the strictest policies and full audit.
+~127 tables across twelve domains. Columns marked **⚠ special category** hold UK GDPR Article 9 data and carry the strictest policies and full audit.
 
 ---
 
@@ -77,6 +88,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | slug | text UNIQUE | URL-safe identifier |
 | kind | text | `centre` \| `solo` — a solo private-tutor account owns exactly one implicit centre and is sold `plans.audience = 'solo'` plans. Immutable after creation |
 | owner_profile_id | uuid FK NOT NULL | → profiles.id — **the single source of ownership.** Not a membership role; `transfer_ownership` repoints this one field |
+| allegations_contact_profile_id | uuid FK NULL | → profiles.id — who reads a safeguarding concern **about the account owner** (decision #68). The owner names them in advance through `set_allegations_contact` (audited). They must hold an active staff membership on the account and are never the owner (CHECK `allegations_contact_profile_id IS DISTINCT FROM owner_profile_id`). NULL = such a concern has no in-app reader |
 | storage_policy | text | `pooled` \| `split` — how the account quota is shared across centres (always `pooled` for solo) |
 | status | text | `active` \| `suspended` \| `cancelled` — the **platform** lifecycle only. A `suspended` account is **read-only**: its users sign in and read, every write is refused by `writes_allowed()`. Plan, trial and dunning state live on `subscriptions` (`trialing` / `past_due` / `paused`) and are never mirrored here, so there is exactly one answer to "what is this account paying for" |
 | billing_email | text | Where Klasio billing goes |
@@ -85,6 +97,12 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | vat_number | text NULL | The account's **own** VAT registration, for reverse charge and the Klasio invoice. Distinct from `centre_invoice_settings.vat_number`, which is what the centre charges its families |
 | country | text | ISO 3166-1 alpha-2, default `GB`. Drives Stripe tax behaviour and the data-residency claim |
 | created_at | timestamptz | default now() |
+
+> **Columns no one updates directly (decision #67).** `authenticated` has no UPDATE grant on these columns; each changes only through its own path:
+> - `owner_profile_id` → `transfer_ownership`
+> - `allegations_contact_profile_id` → `set_allegations_contact`
+> - `status` → the superadmin suspend and restore endpoints
+> - `kind` → never changes
 
 #### `centres`
 *A physical tuition centre under an account. The primary RLS boundary.*
@@ -111,6 +129,8 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | status | text | `active` \| `archived` |
 
 > Register timing lives in `centre_register_settings`; VAT, tax mode and invoice defaults in `centre_invoice_settings` (§8). Both rows are created with the centre.
+>
+> `code`, `previous_code`, `previous_code_until` and `code_changed_at` carry **no UPDATE grant** for `authenticated`. Only `change_centre_code` (SECURITY DEFINER, account owner only) writes them (decision #67).
 
 #### `profiles`
 *One row per authenticated user (staff and students). PK equals auth.users.id.*
@@ -126,6 +146,8 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | calendar_token | uuid | Unguessable token for the person's own `.ics` timetable feed; rotating it revokes every subscription made with the old URL |
 | locale | text | default `'en-GB'` |
 
+> **A pupil reads staff only through `my_staff()`** (decision #69). It returns the display name and avatar of staff who teach, or currently cover, a class the pupil is enrolled in, and of staff who are **members** of a conversation the pupil is in. DSL observers are not named; the thread says it is monitored. The `profiles` SELECT policy never admits a pupil to a staff row, because a whole row would carry `email` and `phone`.
+
 #### `memberships`
 *Links a profile to a centre with a role. The spine of all RLS role checks. **Multi-role by design**: a person holds more than one role via more than one row (e.g. admin + teacher at the same centre — the dual-role view switch is built on this).*
 
@@ -139,6 +161,10 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | dsl_role | text NULL | `lead` \| `deputy` — Designated Safeguarding Lead capability. Partial unique index: at most one `lead` per centre. **CHECK: only a `centre_admin` or `teacher` row may carry it** — never a `student` row. For someone holding several roles at one centre, it lives on their **`centre_admin` row** if they have one, otherwise their `teacher` row; `is_dsl()` is an EXISTS over all their rows, so the placement never changes what they can read |
 | status | text | `active` \| `suspended` |
 | UNIQUE | (profile_id, centre_id, role) | Allows multi-role; role checks are `EXISTS` over rows, never equality on a single row |
+
+> **Every write is an RPC (decision #67).** No interactive role INSERTs, UPDATEs or DELETEs `memberships` directly.
+> - **Created by:** `provision_account`, `create_centre`, `transfer_ownership`, invitation acceptance (`POST /v1/invites/:token/accept`) and student provisioning.
+> - **Changed or removed by:** `set_member_role` and `set_dsl_role` only. These enforce the last-admin and owner invariants and write `audit_log`, so a direct DELETE can never strand a centre without an admin.
 
 #### `students`
 *Student-specific extension of a profile, including daily login credentials.*
@@ -154,7 +180,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | family_id | uuid FK NULL | → families.id — sibling grouping for family billing |
 | username | text | Unique within centre; combined with `centres.code` at login |
 | auth_method | text | `pin` \| `password` — **under-13s are always `pin`**. Enforced by a **trigger**, not a CHECK: age depends on `now()`, and Postgres requires CHECK expressions to be immutable, so a date-sensitive rule cannot live in one. The trigger runs on insert and update of `dob` or `auth_method`. **When `dob` is null the row is treated as under-13** — the safe default, and the prototype's habit of inferring age from year group is not a substitute. QR-badge login is not supported (decision #21) |
-| pin_hash | text NULL | Argon2 hash — never the raw PIN. Set when `auth_method = 'pin'`. **A PIN is exactly 6 digits**; the lockout after 5 failed student attempts, not the length, is what makes it safe |
+| pin_hash | text NULL | Argon2 hash — never the raw PIN. Set when `auth_method = 'pin'`. **A PIN is exactly 6 digits**; the lockout after 5 failed student attempts, not the length, is what makes it safe. **No SELECT or UPDATE grant for `authenticated`:** RLS can't hide a column, so a column privilege does. Only the student sign-in, claim and credential endpoints read or write it, using the secret key (decision #67) |
 | address_line1 / address_line2 / city / postcode | text NULL | Home address. Optional — a centre that has no need for it leaves it empty; it is never shown to other students |
 | notes | text NULL | Free-text staff notes on the student. Staff-only: the student's own read goes through `v_my_student_record`, which omits this column |
 
@@ -199,7 +225,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | notes | text | |
 
 #### `student_health` ⚠ special category
-*SPECIAL CATEGORY DATA (UK GDPR Art. 9). Strictest RLS + full audit.*
+*SPECIAL CATEGORY DATA (UK GDPR Art. 9). **No direct SELECT:** read only through `read_student_health()`, which applies the access rule and writes an `audit_log` row naming the reader, the time and the pupil — never the contents (decision #66). Writes are audited too.*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -323,7 +349,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | locked_at / expires_at | timestamptz | `expires_at NULL` = indefinite (manual block) |
 | cleared_by / cleared_at | uuid FK / timestamptz | Set by `clear_lockout` |
 
-> **Lockout policy:** 10 failed attempts for one identifier inside 15 minutes creates a 30-minute `failed_attempts` lock; student PIN logins lock after 5. Enforced by the sign-in endpoints in Part III — `/v1/auth/student/login` for pupils, `/v1/auth/staff/login` and `/v1/auth/staff/mfa/verify` for staff — which write `auth_attempts` and check this table before calling Supabase Auth (its verification hooks need the Team plan). The suspicious-activity list is the derived view `v_suspicious_activity` (groups `auth_attempts` over a window) — attempt counts are never stored on the lock row beyond the trigger snapshot. Other rate limits (e.g. invoice reminders) keep their own domain log; there is no generic `rate_limits` table.
+> **Lockout policy:** 10 failed attempts for one identifier inside 15 minutes creates a 30-minute `failed_attempts` lock; student PIN logins lock after 5. Enforced by the sign-in endpoints in Part III — `/v1/auth/student/login` for pupils, `/v1/auth/staff/login` and `/v1/auth/staff/mfa/verify` for staff — which write `auth_attempts` and check this table before calling Supabase Auth (its verification hooks need the Team plan). The suspicious-activity list is the derived view `v_suspicious_activity` (groups `auth_attempts` over a window) — attempt counts are never stored on the lock row beyond the trigger snapshot. Per-IP limits on the other public endpoints count in `rate_limit_counters` (§11). Domain limits such as invoice reminders keep their own log.
 
 ---
 
@@ -416,6 +442,8 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 
 > Classes carry **tags** through `taggables` (e.g. `GCSE`, `Exam Year`, `Intervention`) — the generic targeting mechanism for report rules. Year group and subject are just two possible tag-like facets; a centre that doesn't use them can tag classes however it likes. There is **no class join code** — enrolment is admin-managed (decision #23).
 
+> **A teacher has no UPDATE policy on `classes`.** Every column is admin-owned (#46). A teacher's one write, their own class's background, goes through `set_class_background()`, which `PUT /v1/classes/:id/background` calls after registry validation (decisions #63, #67). That way, no policy ever lets a teacher touch `hourly_rate`, `teacher_id` or `capacity`.
+
 #### `class_settings`
 *Per-class configuration. One row per class, inserted by a trigger on `classes` INSERT (`classes` itself is created through the Supabase client, so no RPC exists to do it).*
 
@@ -452,6 +480,8 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | created_at / deleted_at | timestamptz | |
 
 > Class posts from or to students are subject to the same minor-safety rules as messages: the same flag-scan trigger runs on insert (raising a `message_flags` row against `class_post_id`), and posts are text-only. That shared pipeline is why the class stream ships with messaging in Phase 9 rather than with announcements in Phase 5.
+>
+> A post's or comment's `body` is **immutable** once posted (decision #65). A BEFORE UPDATE trigger rejects any change except setting `deleted_at`, so the text the flag scan saw is the text everyone reads.
 
 #### `class_change_requests`
 *Teacher → admin. Scheduling and enrolment are admin-managed; this is how a teacher asks for a change — or for a class that doesn't exist yet (decision #46). The admin works them from a Requests view on the Classes page, badged in the sidebar; the teacher sees each request's status and the reply.*
@@ -703,6 +733,21 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 
 > **What a pupil's "score" is (decision #50).** There is no stored score on a pupil. Two series are derived and **never blended**: **attainment** — `results` against `assessments.max_marks`, in date order (what a tuition centre is judged on); and **homework** — the average of marked submissions (effort and consistency). A diligent pupil who tests badly and a coasting pupil who tests well must not look identical. A pupil with no results has no attainment (null), and every surface says so rather than showing 0%. `v_student_scores` carries both series; Progress, the student profile, at-risk (`v_student_risk`), predicted-grade prompts and reports all read it. A grade shown beside a percentage is only an indicative bucket from `grade_bands` on the pupil's scale — never an official result.
 
+#### `centre_risk_settings`
+*The at-risk thresholds. Typed, because `v_student_risk` reads them (decision #33). One row per centre, created with the centre.*
+
+| Column | Type | Notes |
+|---|---|---|
+| centre_id | uuid PK FK | |
+| account_id | uuid FK | |
+| attendance_below_pct | int | default 75 — an attendance rate below this flags a pupil |
+| homework_below_pct | int | default 50 — homework completion below this flags a pupil |
+| attainment_below_pct | int | default 55 — average attainment below this flags a pupil. A pupil with no results is never flagged on attainment (decision #50) |
+| updated_by | uuid FK | |
+| updated_at | timestamptz | |
+
+> The defaults are the prototype's (`AT_RISK_THRESHOLDS`, `centreMetrics.jsx`). The at-risk surfaces are capability-gated (`at_risk_flags`), but the row exists on every plan.
+
 ---
 
 ### 4. Staff & pay
@@ -791,7 +836,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | worked_on | date | |
 | note | text NULL | |
 | rate_id | uuid FK NULL | Rate in force on `worked_on` |
-| exported_amount | numeric NULL | **Snapshot** of the `v_timesheet_pay` amount taken when the entry moves to `exported`; null before. The live amount is always derived |
+| exported_amount | numeric NULL | **Snapshot** of the `v_timesheet_pay` amount taken when the entry moves to `exported` — by `export_timesheets`, the only path there; null before. The live amount is always derived |
 | status | text | `draft` \| `submitted` \| `approved` \| `rejected` \| `exported` — `exported` marks the payroll CSV hand-off; a ledger-only platform never asserts "paid" |
 | decided_by | uuid FK NULL | → profiles.id — who approved or rejected. Pay approval without a named approver is not an audit trail |
 | decided_at | timestamptz NULL | |
@@ -921,7 +966,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | assignment_id / student_id | uuid FK | |
 | account_id / centre_id | uuid FK | |
 | status | text | `not_started` \| `in_progress` \| `submitted` \| `marked` \| `returned` — `marked` = teacher finished; `returned` = marks released to the student |
-| attempt_count | int | default 0; bounded by `assignments.attempts_allowed` |
+| attempt_count | int | default 0. **Counts submitted attempts** (decision #70): `submit_homework` increments it, while `start_homework` only checks it, so opening an attempt without submitting uses none. Bounded by `assignments.attempts_allowed` |
 | started_at | timestamptz NULL | Drives the time limit |
 | submitted_at | timestamptz NULL | |
 | is_late | boolean | **Snapshot** at submit (`submitted_at > due_at`) — survives a later due-date extension |
@@ -1228,6 +1273,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | subtotal / vat_total / total | numeric | Snapshotted at issue — an issued invoice is an immutable document |
 | currency | text | |
 | voided_at / void_reason | timestamptz / text | |
+| pdf_file_id | uuid FK NULL | → files.id — the rendered invoice PDF from `POST /v1/invoices/:id/pdf`, filed under category `invoices` (archive retention) |
 | created_by | uuid FK | |
 
 > Status (`scheduled` / `partial` / `paid` / `overdue` / `void`) is derived in `v_invoice_status`. A family whose billing guardian has **no email** is a first-class state: `POST /v1/invoices/:id/send` fails loudly with `no_billing_email` rather than silently enqueueing.
@@ -1403,7 +1449,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | pinned_at | timestamptz NULL | The participant pinned this thread to the top of their own list — personal, like `report_user_state.pinned`; never visible to other participants |
 
 #### `messages`
-*A single message. Sending = INSERT; triggers flag + broadcast.*
+*A single message. Sending = INSERT; triggers flag + broadcast. **Immutable** (decision #65): no role can UPDATE a message, so the text the flag scan saw is the text everyone reads, and a flagged message keeps its evidence.*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1413,7 +1459,6 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | sender_id | uuid FK | |
 | body | text | |
 | file_id | uuid FK | |
-| edited_at | timestamptz | |
 
 #### `message_flags`
 *Safeguarding flag raised by a trigger against `flag_rules`.*
@@ -1446,7 +1491,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | active | boolean | |
 
 #### `safeguarding_incidents` ⚠ special category
-*SPECIAL CATEGORY. DSL concern log, independent of any message.*
+*SPECIAL CATEGORY. DSL concern log, independent of any message. **No direct SELECT:** read only through `list_incidents`, `open_incident` and `student_chronology`, which apply the rules below and write an `audit_log` row per read (decision #66).*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1456,7 +1501,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | about_profile_id | uuid FK NULL | The **member of staff** the concern is about. CHECK: exactly one of `student_id` and `about_profile_id` is set. An allegation about a colleague is the hardest case a safeguarding record has to hold, and it needs somewhere to go |
 | raised_by | uuid FK | |
 | source | text | `staff_concern` (a member of staff raised it) \| `flag_escalation` (promoted from a `message_flags` row) \| `dsl_opened`. A queue cannot prioritise what it cannot tell apart |
-| restricted | boolean | default false; **set automatically when `about_profile_id` holds any `dsl_role`**. A restricted incident is readable only by the account owner — never by a DSL, including the subject of it. The §9 escalation contacts are the route out of the organisation |
+| restricted | boolean | default false; **set automatically when `about_profile_id` holds any `dsl_role` or is the account owner**. A restricted concern about a DSL is readable only by the account owner. One about the owner is readable only by the account's allegations contact (decision #68). It is never readable by a DSL or by its subject. The §9 escalation contacts are the route out of the organisation |
 | category | text | |
 | severity | text | |
 | summary | text | |
@@ -1464,7 +1509,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | opened_at / closed_at | timestamptz | |
 
 #### `safeguarding_incident_notes` ⚠ special category
-*APPEND-ONLY chronology. Never editable or deletable.*
+*APPEND-ONLY chronology. Never editable or deletable. Read only through `open_incident` and `student_chronology` (audited, decision #66).*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1491,9 +1536,9 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 >
 > **When the concern is about a DSL**, the row is stamped `restricted` on insert and disappears from every DSL's view, including the subject's. Only the account owner sees it, and the escalation contacts below are the route to the local authority designated officer. A safeguarding system where the subject of an allegation can read it is worse than none, because it looks like a record.
 >
-> **When the concern is about the account owner** (often also the DSL lead in a small centre), no one inside the organisation can safely read it: `restricted` is set and the owner is excluded as its subject, so the row has **no in-app reader** beyond the raiser's own status. On submit the raiser is shown the escalation contacts and told to contact the LADO directly. *Open ruling — confirm before Phase 10 (see the plan).*
+> **When the concern is about the account owner** (often also the DSL lead in a small centre), the owner must never read it. `restricted` is set, and the row is readable only by the account's **allegations contact** (`accounts.allegations_contact_profile_id`, decision #68): a second person the owner names in advance through `set_allegations_contact`. `raise_concern` notifies that person, never the owner. On submit the raiser is also shown the escalation contacts and the LADO route. An account with no allegations contact falls back to the raiser's own status and the LADO, and the safeguarding settings prompt the owner to name one.
 >
-> **A pupil's chronology.** Everything logged about one child is read in one place — the Safeguarding tab of the student profile, over `v_incident_timeline` filtered by `student_id` — for DSLs and centre admins only. A teacher's view of the profile never shows that concerns exist.
+> **A pupil's chronology.** Everything logged about one child is read in one place: the Safeguarding tab of the student profile, through `student_chronology(student)`, an audited read for DSLs and centre admins only. A teacher's view of the profile never shows that concerns exist.
 >
 > **Attendance is not a safeguarding signal here.** Persistent absence stays in `v_student_risk` (the at-risk definition). It never raises an item in the DSL queue or creates an incident on its own; a member of staff who is worried raises a concern like any other.
 
@@ -1515,8 +1560,9 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | size_bytes | bigint | |
 | category | text | `submissions` \| `resources` \| `question_attachments` \| `invoices` \| `reports` \| `avatars` \| `comms_attachments` \| `safeguarding` \| `claim_slips` (rendered slip batches) \| `exports` (SAR bundles and import error CSVs written by `jobs`) — set at sign-upload from the destination; drives retention and the storage breakdown |
 | uploaded_by | uuid FK | |
-| status | text | `pending` \| `confirmed` \| `archived` \| `deleted` |
+| status | text | `pending` \| `scanning` \| `confirmed` \| `quarantined` \| `archived` \| `deleted`. An upload moves `pending` → `scanning` → `confirmed`, or to `quarantined` when the malware scanner flags it. **Only `confirmed` files are ever signed for download** (decision #82). A quarantined object is never served; a centre admin reviews it, and its removal follows the category's retention rule |
 | confirmed_at | timestamptz | |
+| scanned_at | timestamptz NULL | When the ClamAV scan finished (decision #82) |
 
 **Category → retention matrix** (three states, enforced by `DELETE /v1/files/:id`):
 
@@ -1888,6 +1934,18 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | kind | text | |
 | processed_at | timestamptz | |
 
+#### `rate_limit_counters`
+*Per-key request counts for the API's public endpoints: the Postgres store behind `@fastify/rate-limit` (decision #14). Sign-in attempts are counted in `auth_attempts`. This table covers signup, the claim page, guardian approval, invitation acceptance and every other rate-limited route.*
+
+| Column | Type | Notes |
+|---|---|---|
+| key | text | Route and caller, e.g. `signup:<ip>`. Never a personal identifier beyond the IP |
+| window_start | timestamptz | Start of the fixed window |
+| count | int | Requests in the window |
+| PK | (key, window_start) | |
+
+> Service-role only. An increment is one `INSERT … ON CONFLICT DO UPDATE`. A `pg_cron` job deletes windows older than 24 hours, so IP addresses aren't kept longer than the limit needs (data minimisation).
+
 #### `email_outbox`
 *The only thing the mail worker reads. Nothing else calls Resend.*
 
@@ -2057,10 +2115,12 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 
 Policies are expressed through a small set of `SECURITY DEFINER` helpers so predicates stay short and auditable.
 
+The helpers live in the **`private` schema**, which the Data API doesn't expose (runbook B2). Each one sets `search_path = ''` and uses fully qualified names. Policies call them as `private.<name>()`; the snippets below omit the prefix for brevity.
+
 | Function | Returns | Purpose |
 |---|---|---|
 | `auth_uid()` | uuid | Wraps `auth.uid()`; the calling user's profile id |
-| `is_superadmin()` | boolean | True if the JWT carries the platform-admin claim (allowlist). **Grants no tenant data on its own** — it appears only on the platform tables listed in the matrix; tenant reads go through `in_support_session()` |
+| `is_superadmin()` | boolean | True if the JWT carries the platform-admin claim (allowlist) **and** the session is at AAL2 (decision #71) — a platform-owner password alone grants nothing. **Grants no tenant data on its own** — it appears only on the platform tables listed in the matrix; tenant reads go through `in_support_session()` |
 | `auth_centre_ids()` | uuid[] | Centres where the caller has an active membership — the core scoping set |
 | `auth_account_ids()` | uuid[] | Every account the caller holds a membership under — **an array, like `auth_centre_ids()`**. One person can teach at centres owned by two different accounts, so a single-uuid version silently hides one of them. Empty for a superadmin |
 | `has_role(centre uuid, roles text[])` | boolean | Caller holds one of the given roles in that centre — `EXISTS` over membership rows (multi-role safe) |
@@ -2097,7 +2157,7 @@ create policy ins on <table> for insert with check (
 
 Every tenant-writing RPC and Railway endpoint calls `writes_allowed()` first, since `SECURITY DEFINER` and the secret key both bypass policies. Platform tables are not covered, so the superadmin can always turn a mode off. **Safeguarding is never frozen:** `raise_concern`, incident notes and message sends skip the read-only check (not maintenance, which takes the whole app down for minutes). A pupil who reaches out during an incident must still get through.
 
-A superadmin holds no membership, so the read pattern grants them **nothing** until they open a time-boxed `support_sessions` row that the tenant can see. `is_superadmin()` appears only where the matrix below says so: the platform tables `plans`, `plan_codes`, `plan_code_redemptions`, `trial_offers`, `feature_flags`, `platform_settings`, `support_sessions`, `billing_events`, `subscriptions`, `storage_addons`, `auth_attempts`, `account_lockouts`, `data_requests`, `jobs` and `storage_reconciliations`; on `audit_log` for platform-level rows only (`centre_id IS NULL`); and on `accounts` / `centres` for provisioning and suspension. `processed_events`, `email_outbox` and `email_suppressions` are service-role only — no interactive role, superadmin included, reads them.
+A superadmin holds no membership, so the read pattern grants them **nothing** until they open a time-boxed `support_sessions` row that the tenant can see. `is_superadmin()` appears only where the matrix below says so: the platform tables `plans`, `plan_codes`, `plan_code_redemptions`, `trial_offers`, `feature_flags`, `platform_settings`, `support_sessions`, `billing_events`, `subscriptions`, `storage_addons`, `auth_attempts`, `account_lockouts`, `data_requests`, `jobs` and `storage_reconciliations`; on `audit_log` for platform-level rows only (`centre_id IS NULL`); and on `accounts` / `centres` for provisioning and suspension. `processed_events`, `email_outbox`, `email_suppressions` and `rate_limit_counters` are service-role only — no interactive role, superadmin included, reads them.
 
 **Teacher scope.** Staff roles are not interchangeable: a teacher reads the pupils they teach, not the centre roll. Every per-student table adds `is_my_student()` rather than a bare membership check, and centre-wide reads stay with `centre_admin` (plus `account_owner` where the matrix says so):
 
@@ -2181,7 +2241,7 @@ Elsewhere, by slice. Every view is `security_invoker = true`, so it returns only
 - `v_class_performance` — class trend across assessments, behind the progress screens.
 - `v_student_progress` — results trend against `student_targets.target_grade` ("on track").
 - `v_student_scores` — one row per (student, class): the **attainment** series (results in date order, their average, latest and direction of travel) and the **homework** series (average of marked submissions), side by side and never blended (decision #50). Attainment is null for a pupil with no results. Tracker columns that count as assessments arrive through their linked `assessments` rows. Progress, the student profile, `v_student_risk` and reports read it; a pupil reads their own through it with unpublished results excluded.
-- `v_student_risk` — the one at-risk definition (attendance, homework completion and results against centre thresholds). Admin and teacher surfaces read the same view.
+- `v_student_risk` — the one at-risk definition: attendance, homework completion and results against the centre's `centre_risk_settings` row. Admin and teacher surfaces read the same view.
 
 **Homework (Phase 8)**
 - `v_homework_completion` — per assignment: assigned, started, submitted, marked, returned.
@@ -2204,8 +2264,7 @@ Elsewhere, by slice. Every view is `security_invoker = true`, so it returns only
 - `v_unread_counts` — unread message totals per user, for the sidebar badge.
 
 **Safeguarding (Phase 10)**
-- `v_open_incidents` — open and monitoring incidents for the DSL queue.
-- `v_incident_timeline` — one incident with its append-only notes in order.
+- **No views.** The concern queue, one incident's chronology and a pupil's chronology are audited RPCs: `list_incidents`, `open_incident` and `student_chronology` (Part III, decision #66). A `security_invoker` view would need a plain SELECT policy on the special-category tables, and a plain SELECT records nothing.
 
 **Notifications (Phase 11)**
 - `v_unread_notification_count` — per user, for the bell.
@@ -2230,15 +2289,15 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 
 | Table | SELECT | INSERT | UPDATE | DELETE |
 |---|---|---|---|---|
-| accounts | own accounts (`id = any(auth_account_ids())`); account_owner; superadmin | superadmin | superadmin; account_owner (own) | superadmin |
-| centres | members of the account; superadmin | superadmin; account_owner | superadmin; account_owner; centre_admin (own centre) — never `code` / `previous_code*`, which change only through `change_centre_code` (account_owner) | superadmin; account_owner |
+| accounts | own accounts (`id = any(auth_account_ids())`); account_owner; superadmin | superadmin | superadmin; account_owner (own) — never `owner_profile_id`, `allegations_contact_profile_id`, `status` or `kind` (no UPDATE grant; their RPCs only, decision #67) | superadmin |
+| centres | members of the account; superadmin | superadmin; account_owner | superadmin; account_owner; centre_admin (own centre) — never `code` / `previous_code*`, which change only through `change_centre_code` (account_owner; no UPDATE grant on those columns, decision #67) | superadmin; account_owner |
 | profiles | self; staff in a shared centre | self (on signup); admin (invite flow) | self; centre_admin for managed users | centre_admin |
-| memberships | self; centre_admin/owner in that centre | account_owner; centre_admin | account_owner; centre_admin (role + dsl_role changes audited) | account_owner; centre_admin |
+| memberships | self; centre_admin/owner in that centre | — (created by `provision_account`, `create_centre`, `transfer_ownership`, invitation acceptance and student provisioning; decision #67) | — (`set_member_role`, `set_dsl_role` only; audited) | — (`set_member_role` only; audited) |
 | students | centre_admin; teacher via `is_my_student()`; the student (self, through `v_my_student_record`, which omits `notes`) | centre_admin | centre_admin | centre_admin |
 | student_guardians | centre_admin; teacher via `is_my_student()` | centre_admin | centre_admin | centre_admin |
 | families | centre_admin; student (own family) | centre_admin | centre_admin | centre_admin |
 | emergency_contacts | centre_admin; is_dsl; teacher via `is_my_student()` | centre_admin | centre_admin | centre_admin |
-| student_health | centre_admin; is_dsl; teacher via `is_my_student()` **only when** `privacy_flag(centre, 'teacher_reads_health')` | centre_admin | centre_admin (audited) | centre_admin |
+| student_health | — (only through `read_student_health()`, audited, decision #66 — which allows centre_admin; is_dsl; teacher via `is_my_student()` **only when** `privacy_flag(centre, 'teacher_reads_health')`) | centre_admin | centre_admin (audited) | centre_admin |
 | consents | centre_admin; is_dsl | centre_admin; system (magic-link) | centre_admin | centre_admin |
 | invitations | centre_admin; account_owner | centre_admin; account_owner | centre_admin (revoke) | centre_admin |
 | student_claims | centre_admin | centre_admin | system (claim); centre_admin (revoke) | centre_admin |
@@ -2247,12 +2306,12 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 | auth_attempts | superadmin; centre_admin (identifiers resolved to own centre) | service-role only | — (append-only) | — (retention sweep) |
 | account_lockouts | superadmin; centre_admin (own centre identifiers) | service-role | superadmin via `clear_lockout` / `block_identifier` (audited) | — |
 | subjects / terms / term_breaks / rooms / class_dimensions | centre members | centre_admin | centre_admin | centre_admin |
-| classes | centre members (students: enrolled only) | centre_admin | centre_admin; teacher (own classes) — `cover_preset_id` / `cover_icon_id` only, written through `PUT /v1/classes/:id/background` (decision #63); every other column is admin-owned (#46) | centre_admin |
+| classes | centre members (students: enrolled only) | centre_admin | centre_admin. A teacher has **no** UPDATE policy; their own class's background goes through `set_class_background()` (decisions #63, #67), and every other column is admin-owned (#46) | centre_admin |
 | class_schedules | centre members | centre_admin | centre_admin | centre_admin |
 | class_cover | centre staff | centre_admin | centre_admin | centre_admin |
 | class_settings | class members | system (with class) | class teacher; centre_admin | — |
-| class_posts | enrolled students; class staff; centre_admin | class staff; enrolled student when `students_can_post` | author; centre_admin (soft delete) | — |
-| class_post_comments | as class_posts | class staff; enrolled student when `students_can_comment` | author; centre_admin (soft delete) | — |
+| class_posts | enrolled students; class staff; centre_admin | class staff; enrolled student when `students_can_post` | author; centre_admin — soft delete only; `body` is immutable (trigger, decision #65) | — |
+| class_post_comments | as class_posts | class staff; enrolled student when `students_can_comment` | author; centre_admin — soft delete only; `body` is immutable (trigger, decision #65) | — |
 | class_change_requests | requester; centre_admin | teacher (own classes; `class_id` null only for `new_class` / `other`) via `request_class_change` | centre_admin via `decide_class_change_request` (a decline requires `decision_note`) | — |
 | tags | centre staff | centre_admin; teacher (`kind = 'report'` only) | centre_admin | centre_admin |
 | taggables | centre staff; student never | centre_admin; teacher (report tags on own reports) | — | centre_admin; teacher (own report tags) |
@@ -2267,6 +2326,7 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 | assessments | centre_admin; teacher (own classes); enrolled students (if published) | teacher; centre_admin | teacher (own); centre_admin | centre_admin |
 | results | centre_admin; teacher via `is_my_student()`; student (self, if published) | teacher; centre_admin | teacher (own); centre_admin | centre_admin |
 | student_targets | centre_admin; teacher via `is_my_student()`; student (self) | teacher (own students); centre_admin | teacher (own students); centre_admin (audited) | centre_admin |
+| centre_risk_settings | centre staff | system (with centre) | centre_admin | — |
 | staff_details | self (through `v_my_staff_record`, which omits `notes` and `ni_number_ref`); centre_admin; account_owner | centre_admin | centre_admin; self (own contact fields only, through `update_my_staff_profile`) | centre_admin |
 | staff_rates | self; centre_admin | centre_admin (audited) | centre_admin (audited) | centre_admin |
 | staff_leave | self; centre staff | centre_admin | centre_admin | centre_admin |
@@ -2303,11 +2363,11 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 | announcement_receipts | recipient (self); author; centre_admin | system (publish) | recipient (read/ack) | — |
 | conversations | participants; is_dsl (observed threads) | staff (RPC, preset-checked) | participants (limited) | centre_admin |
 | conversation_participants | participants; is_dsl | system (RPC) | self (last_read_at) | centre_admin |
-| messages | participants; is_dsl | participant (INSERT — RLS checks membership) | sender (edit window) | — |
+| messages | participants; is_dsl | participant (INSERT — RLS checks membership) | — (immutable, decision #65) | — |
 | message_flags | is_dsl; centre_admin | system (trigger) | is_dsl (resolve, audited) | — |
 | flag_rules | centre_admin; is_dsl | centre_admin | centre_admin | centre_admin |
-| safeguarding_incidents | is_dsl; centre_admin; **the raiser, own row only** (status, never the notes) — except `restricted`, which is `account_owner` alone | is_dsl; **any staff member via `raise_concern`** | is_dsl (audited); account_owner on `restricted` | — |
-| safeguarding_incident_notes | is_dsl; centre_admin only | is_dsl (append-only) | — (immutable) | — |
+| safeguarding_incidents | — (only through `list_incidents` / `open_incident` / `student_chronology`, audited, decision #66 — which allow is_dsl; centre_admin; **the raiser, own row only** (status, never the notes); a `restricted` concern about a DSL to `account_owner` alone; a `restricted` concern about the owner to the allegations contact alone) | is_dsl; **any staff member via `raise_concern`** | is_dsl (audited); account_owner on `restricted` about a DSL; the allegations contact on `restricted` about the owner | — |
+| safeguarding_incident_notes | — (only through `open_incident` / `student_chronology`, audited, decision #66) | is_dsl (append-only); account_owner or the allegations contact on the `restricted` incidents they read | — (immutable) | — |
 | safeguarding_escalation_contacts | centre staff | centre_admin; is_dsl | centre_admin; is_dsl | centre_admin |
 | files | linked-entity viewers; resource viewers (`resource_can_open`); uploader; centre_admin | **service-role only** (the `sign-upload` endpoint, after its permission and quota checks) | system (confirm, archive) | uploader; centre_admin — only when the category's retention allows |
 | file_links | entity viewers | uploader; system | — | uploader; centre_admin |
@@ -2332,6 +2392,7 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 | data_requests | centre_admin; account_owner; superadmin; the pupil (own `sar` rows) | centre_admin; superadmin; the pupil through `request_my_data()` (13+) | system; superadmin | — |
 | jobs | centre_admin; account_owner; superadmin | system | system | — |
 | processed_events | — (service-role only) | service-role | — | — |
+| rate_limit_counters | — (service-role only) | service-role | service-role | service-role (24-hour sweep) |
 | email_outbox | — (service-role only) | system (triggers/cron) | worker (service-role) | — |
 | email_suppressions | — (service-role only) | system (webhook) | — | service-role |
 | resources | creator; centre staff per the §12 predicate (row visible for `centre`/`on_request`, not `private`); centre_admin (all rows; opening `private` is audited) | teacher; centre_admin (`owner_kind = 'centre'` is centre_admin only) | creator; centre_admin | creator; centre_admin |
@@ -2362,18 +2423,27 @@ Three surfaces. Plain CRUD goes through the Supabase client (PostgREST), authori
 | POST | `/v1/auth/signup` | **Public self-serve signup** (decision #22). Rate-limited per IP, idempotent on email, refused when `platform_settings.signups_enabled` is false. One transaction: account (`kind` centre or solo) + owner profile + first centre (implicit for solo) + centre code + domain settings rows + subscription with the platform trial stamped. Owner must enrol TOTP before first use |
 | POST | `/v1/invites` | Create a staff invitation. **The only caller of `invite_member`** — the RPC owns the transaction (row + token), the endpoint owns the side effect (queueing the email), so clients never call the RPC directly |
 | POST | `/v1/invites/:id/resend` | Re-send an unexpired invitation |
-| POST | `/v1/auth/staff/login` | Staff email + password + a Turnstile token. Checks `account_lockouts`, writes `auth_attempts`, then signs in against Supabase Auth (passing the Turnstile token through, since it is single-use) and returns the AAL1 session |
+| POST | `/v1/invites/:token/accept` | **Public** staff invitation acceptance. Takes a Turnstile token, a password, and a full name if the person is new. Matches `invitations.token_hash` (`pending`, unexpired), creates or links the auth user, creates the profile and the invited membership, marks the invitation `accepted`, writes `audit_log`, and returns a session (session model below). The new member enrols TOTP before first use (decision #20). Rate-limited |
+| POST | `/v1/auth/staff/login` | Staff email + password + a Turnstile token. Checks `account_lockouts`, writes `auth_attempts`, then signs in against Supabase Auth (passing the Turnstile token through, since it is single-use). Returns the AAL1 access token and sets the refresh cookie (session model below) |
 | POST | `/v1/auth/staff/mfa/verify` | TOTP code for the pending factor. Same lockout and `auth_attempts` treatment, then raises the session to AAL2 |
 | POST | `/v1/auth/student/login` | Centre code + username + PIN **or** password (per `students.auth_method`); lockout-checked, writes `auth_attempts`; mints a Supabase session via the admin API. The code resolves against `centres.code`, or `previous_code` while `previous_code_until` has not passed (the response then carries the new code so the pupil learns it); an expired previous code returns `code_changed`, never "unknown" |
 | POST | `/v1/auth/student/claim` | Public claim page: claim code → set PIN/password (and under-13 guardian consent) → marks the claim `claimed` |
 | POST | `/v1/auth/student/credential` | A signed-in pupil changes their own PIN or password (decision #61). The current one is required, and a wrong one writes `auth_attempts` and counts toward the student lockout. Under-13 accounts stay PIN-only. Updates the Supabase credential through the admin API |
 | POST | `/v1/auth/guardian-approvals` | Issue a guardian magic link for an under-13 action (mechanism, not a role) |
 | POST | `/v1/auth/guardian-approvals/:token/confirm` | Guardian confirms; unlocks the pending action, records consent |
+| POST | `/v1/auth/refresh` | Exchanges the HttpOnly refresh cookie for a new short-lived access token in the response body (decision #64). Rotates the refresh token; a replayed one revokes the whole family. Exact `Origin` check against the allowlist (CSRF) |
+| POST | `/v1/auth/logout` | Revokes the refresh-token family and clears the cookie. `{ "everywhere": true }` revokes every session the user holds |
 | POST | `/v1/admin/accounts` | Superadmin: provision account + owner + first centre in one transaction |
 | POST | `/v1/admin/accounts/:id/suspend` | Superadmin: suspend an account; audited |
 | POST | `/v1/admin/accounts/:id/restore` | Superadmin: lift a suspension; audited |
 
 > **Staff authentication is email + password with mandatory TOTP MFA** (decision #20), and both steps go through the two endpoints above. Supabase's password- and MFA-verification Auth hooks would be the natural home for lockouts, but they need the Supabase Team plan, so the API owns that logic instead: it records every attempt in `auth_attempts`, enforces `account_lockouts`, and only then calls Supabase Auth. Supabase Auth additionally requires a Cloudflare Turnstile token, so attempts that skip the API are throttled at the source. Password reset uses Supabase's email reset link. Magic links exist only as the guardian-approval mechanism; there is no staff magic-link or SMS OTP login.
+
+> **Session model (decision #64).** The staff and student login endpoints and invitation acceptance return a short-lived **access token in the response body** and set the **refresh token** as an HttpOnly, Secure, `SameSite=Lax`, `__Host-` cookie on `api.klasio.com`.
+> - The web app keeps the access token **in memory only**, never `localStorage`, and hands it to supabase-js. PostgREST and Realtime then authenticate exactly as RLS expects.
+> - A page reload calls `POST /v1/auth/refresh`.
+> - The API verifies every token against the project JWKS (algorithm pinned; `iss`, `aud` and `exp` checked).
+> - A Vercel preview on `*.vercel.app` is cross-site and can't carry the cookie. Previews either authenticate through a `*.klasio.com` origin or run signed out.
 
 #### Files (R2)
 
@@ -2394,9 +2464,9 @@ Three surfaces. Plain CRUD goes through the Supabase client (PostgREST), authori
 
 | Method | Endpoint | Description |
 |---|---|---|
-| PUT | `/v1/classes/:id/background` | Set or reset a class's background (decision #63). Body `{ "cover": { "presetId", "iconId" \| null } \| null }`, validated against the shared registry (`validateCoverSelection` in `packages/shared` class-covers): an unknown preset or icon, an extra field or a body that isn't an object or null is a validation error, and nothing is written. Writes only `classes.cover_preset_id` / `cover_icon_id`, with the caller's session, so RLS decides who: a centre admin for any class in their centre, a teacher for their own classes; a pupil or another centre is refused. `null` clears both (the subject default); `iconId: null` stores `'none'`. Calls `writes_allowed()` first. Not audited — no class edit is |
+| PUT | `/v1/classes/:id/background` | Set or reset a class's background (decision #63). Body `{ "cover": { "presetId", "iconId" \| null } \| null }`, validated against the shared registry (`validateCoverSelection` in `packages/shared` class-covers): an unknown preset or icon, an extra field or a body that isn't an object or null is a validation error, and nothing is written. Writes only `classes.cover_preset_id` / `cover_icon_id`, by calling `set_class_background()` with the caller's session. The RPC decides who may write: a centre admin for any class in their centre, or the class's own teacher (not a cover teacher) for their classes. A pupil or another centre is refused (decision #67). `null` clears both (the subject default); `iconId: null` stores `'none'`. Calls `writes_allowed()` first. Not audited — no class edit is |
 
-> **Why an endpoint for two columns.** Which presets and icons exist lives in the shared TypeScript registry the web app renders from, and the database cannot read it — the column CHECKs guard only the format. A route of its own also keeps a teacher's write access to `classes` at these two columns, instead of widening the general class update.
+> **Why an endpoint for two columns.** Which presets and icons exist lives in the shared TypeScript registry the web app renders from, and the database cannot read it — the column CHECKs guard only the format. A route of its own, backed by the RPC, means a teacher never needs an UPDATE policy on `classes`, so the general class update is never widened.
 
 #### Invoicing
 
@@ -2494,6 +2564,7 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 | `invite_member(centre, email, role)` | Staff invitation | yes |
 | `set_member_role(membership, role)` | Role change (add/remove membership rows — multi-role) | yes |
 | `set_dsl_role(membership, lead\|deputy\|null)` | Assign/clear DSL lead or deputy; one lead per centre enforced | yes |
+| `set_allegations_contact(account, profile\|null)` | Name or clear who reads a safeguarding concern about the account owner (decision #68). The profile must hold an active staff membership on the account and can't be the owner. The person replaced is notified | yes |
 | `transfer_ownership(account, profile)` | Grant the incoming owner a `centre_admin` membership if they lack one, then repoint `accounts.owner_profile_id` — in one transaction, in that order, so ownership is never held by someone RLS cannot see. New owner must exist with their own identity + MFA first; never swap credentials | yes |
 
 #### Centre admin
@@ -2502,8 +2573,8 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 |---|---|---|
 | `enrol_student(class, student, starts_on)` | Capacity, duplicate and `plan_limit(max_students)` checks, then enrol | — |
 | `withdraw_enrolment(enrolment, ends_on)` | End-date; history preserved | — |
-| `set_active_term(centre, term)` | Single write for term context | — |
-| `regenerate_sessions(class)` | Rebuild future sessions, skipping term breaks | — |
+| `set_active_term(centre, term)` | Single write for term context — every screen's "current term" moves with it | yes |
+| `regenerate_sessions(class)` | Rebuild future sessions from today to the class's term end (`terms.ends_on`), within each schedule's `effective_from` / `effective_to`, skipping term breaks. The term is the generation horizon, so there is no separate horizon setting | — |
 | `set_class_cover(class, teacher, starts_on, ends_on, reason)` | Assign temporary cover; effective teacher derives per session date | yes |
 | `decide_class_change_request(request, actioned\|declined, note, result_class?)` | Close a teacher's request; `note` is required to decline and is shown to the teacher. A `new_class` request is actioned by creating the class from the prefilled create-class flow, which passes `result_class` | yes |
 | `offer_waiting_list_place(entry)` | Move a waiting-list entry to `offered` / `enrolled` | — |
@@ -2519,6 +2590,7 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 | `update_privacy_settings(centre, patch)` | Change `teacher_reads_health`, `show_rank_to_students`, `rank_min_age` or `show_class_average_to_students` on `centre_privacy_settings` | yes |
 | `update_my_staff_profile(patch)` | A staff member edits their own contact fields on `staff_details`; pay, employment and notes are untouched | — |
 | `approve_timesheet(entry)` / `adjust_timesheet(entry, delta)` | Pay approval + adjustment | yes |
+| `export_timesheets(centre, period)` | Move the period's `approved` entries to `exported`, snapshotting `exported_amount` from `v_timesheet_pay`. Returns the rows for the payroll CSV (escaped against formula injection). The only path to `exported` | yes |
 | `amend_attendance(record, status, reason)` | Correct a register mark within `amendment_hours`; writes `attendance_amendments` | yes |
 | `grant_unlock(session, {hours\|until_eod\|expires_at}, note?)` | Time-boxed reopen of a locked/lapsed register; writes `register_unlocks`. `note` required when granting on your own session (solo) | yes |
 | `revoke_unlock(unlock_id)` | Cancel an active unlock grant before it's used | yes |
@@ -2531,6 +2603,7 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 | `submit_register(session, entries, {note, delivered_by, delivered_minutes})` | Keystone: attendance + session confirmation (`register_late`/`note`/`by_admin`/`delivered_by`) + timesheet derivation for the delivering adult; consumes any active unlock grant; refuses a late submission without a note when required | yes |
 | `log_timesheet_entry(type, minutes, date, note)` | Manual non-teaching work (prep/marking/meeting/training/cover/other); `teaching` type rejected | — |
 | `request_class_change(class?, kind, body, details)` | Opens a `class_change_requests` row for the admin queue — a change to one of the teacher's classes, or a `new_class` request with no class | yes |
+| `set_class_background(class, preset\|null, icon\|null)` | Write the class's two background columns. Allowed for a centre admin on any class in the centre, or the class's own teacher on theirs; never a cover teacher or a pupil. Called by `PUT /v1/classes/:id/background` after registry validation (decisions #63, #67) | — |
 | `fork_lesson(lesson_plan)` | Copy the planned lesson's `lessons` row (setting `forked_from`) and repoint only that `lesson_plans` row at the copy — for a delivery that must diverge without changing the shared lesson for everyone else | — |
 | `create_assignment(payload)` / `assign_homework(...)` | Assignment + questions + targets | — |
 | `release_marks(assignment, submissions[]?)` | Set `marks_released_at` (and status `returned`) for held-back marks | — |
@@ -2540,7 +2613,7 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 | `archive_report(report)` | `published → archived` (author when `perm_archive`, or centre_admin) | yes |
 | `start_conversation(kind, participants)` | Preset-checked; stamps `monitored`; attaches DSL observers per `comms_settings.dsl_observer` | — |
 | `post_to_class(class, body)` | Class stream post; permission from `class_settings` | — |
-| `raise_concern(subject, summary, category, severity)` | Open a `safeguarding_incidents` row from any context, by **any** member of staff. `subject` is a pupil or a colleague; stamps `source = 'staff_concern'`, sets `restricted` when the subject holds a `dsl_role`, and notifies the centre's DSLs (or, when restricted, the account owner) | yes |
+| `raise_concern(subject, summary, category, severity)` | Open a `safeguarding_incidents` row from any context, by **any** member of staff. `subject` is a pupil or a colleague; stamps `source = 'staff_concern'`, sets `restricted` when the subject holds a `dsl_role` or is the account owner, and notifies the centre's DSLs. When restricted, it notifies the account owner instead (concern about a DSL) or the allegations contact (concern about the owner, decision #68) | yes |
 
 #### Resources
 
@@ -2555,6 +2628,17 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 | `replace_resource_file(resource, file, note)` | Insert the next `resource_versions` row and repoint `resources.file_id`; every link now resolves to the new version (creator, or any centre admin for a centre document) | — |
 | `restore_resource_version(resource, version)` | Insert a **new** version carrying the old file (`note = 'Restored version N'`); never deletes or rewrites history | — |
 | `admin_open_resource(resource)` | The audited override path; writes `resource_access_log` | yes |
+
+#### Audited reads (decision #66)
+
+SECURITY DEFINER. Each applies the matrix rule for its table and writes one `audit_log` row per call, naming the reader, the time and the record ids — **never the contents**. These are the only way to read these tables.
+
+| Function | Description | Audited |
+|---|---|---|
+| `read_student_health(student)` | One pupil's health record. Allowed for a centre admin, a DSL, or a teacher via `is_my_student()` when `privacy_flag(centre, 'teacher_reads_health')` | yes |
+| `list_incidents(centre, status?)` | The concern queue the caller may see, as summary fields and never notes: <br>• DSL or centre admin: non-restricted concerns. <br>• Account owner: also restricted concerns about a DSL. <br>• Allegations contact: concerns about the owner. <br>• A raiser with none of those roles: their own rows, status only | yes |
+| `open_incident(incident)` | One incident with its append-only notes in order, under the same rules. Never available to a raiser as such | yes |
+| `student_chronology(student)` | Every incident about one pupil, with its notes — the student profile's Safeguarding tab. DSLs and centre admins only (restricted rows stay with their own reader) | yes |
 
 #### DSL (capability flag)
 
@@ -2575,8 +2659,9 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 
 | Function | Description | Audited |
 |---|---|---|
-| `start_homework(assignment)` | Refuses before `available_from`, after `due_at` unless `allow_late`, and beyond `attempts_allowed`; sets `started_at`, increments `attempt_count` | — |
-| `submit_homework(submission)` | Lock answers, snapshot `is_late`, auto-mark objective types (deterministic comparison), queue the rest | — |
+| `start_homework(assignment)` | Refuses before `available_from`, after `due_at` unless `allow_late`, and once `attempt_count` (submitted attempts) has reached `attempts_allowed`; sets `started_at`. **Counts nothing**: opening an attempt costs none (decision #70) | — |
+| `my_staff()` | `id`, `display_name` and `avatar_file_id` of the staff a pupil may know about: those who teach, or currently cover, a class the caller is enrolled in, and staff who are `member` participants of a conversation the caller is in (never an `observer`). SECURITY DEFINER, no other column. The only way a pupil reads anything about staff (decision #69) | — |
+| `submit_homework(submission)` | Increment `attempt_count`, lock answers, snapshot `is_late`, auto-mark objective types (deterministic comparison), queue the rest | — |
 | `acknowledge_announcement(announcement)` | Idempotent ack | — |
 | `acknowledge_report(report)` | Idempotent ack of a published report | — |
 
@@ -2586,4 +2671,4 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 
 Everything not above is direct table access through the Supabase client, authorised by RLS: reading classes, students, invoices, dashboard metric views; updating profiles; marking notifications read.
 
-The key case worth noting: **sending a message is a plain `INSERT` into `messages`**. RLS verifies the sender is a participant, one trigger runs the flag scan, another broadcasts over Realtime — no endpoint, no RPC, and the safeguarding pipeline cannot be bypassed because it lives below the API entirely.
+The key case worth noting: **sending a message is a plain `INSERT` into `messages`**, and there is no UPDATE, because messages are immutable (decision #65). RLS verifies the sender is a participant, one trigger runs the flag scan, another broadcasts over Realtime — no endpoint, no RPC, and the safeguarding pipeline cannot be bypassed because it lives below the API entirely.

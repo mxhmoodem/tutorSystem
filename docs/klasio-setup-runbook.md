@@ -32,6 +32,7 @@ Accounts, repos, third-party services and configuration for Phase 0. Work throug
 | 14 | Billing | Stripe account now, in test mode; the catalogue is built in Phase 13 | Prices can still change before billing is built |
 | 15 | Plan names | `starter`, `growth`, `scale`, `solo_free`, `solo_core`, `solo_pro`; monthly and yearly prices; a 100 GB storage add-on | Matches the reference and the prototype |
 | 16 | Health check | `GET /v1/health` and `GET /v1/version` | Matches the reference |
+| 17 | Malware scanning | ClamAV as a private Railway service (`scanner`) in EU West, with no public domain. The API sends each upload to it before the file can be downloaded | CLAUDE.md §14 requires a scan, and a self-hosted scanner keeps children's files in the EU (plan #82) |
 
 Some of these change the development plan and the data-layer reference — see [Changes to the plan and reference](#changes-to-the-plan-and-reference).
 
@@ -72,7 +73,7 @@ Some of these change the development plan and the data-layer reference — see [
 - Settings → Authentication security: require two-factor authentication for all members.
 - Transfer `mxhmoodem/tutorSystem` into the organisation and rename it **`klasio-prototype`** (Settings → General → Danger Zone). GitHub redirects the old URLs. Keep it private. If the prototype is deployed from a personal Vercel account, reconnect it under the Pro team in B3.
 - Create the private repo **`klasio`**, empty. The walking-skeleton prompt scaffolds it.
-- `klasio-marketing` is created in Phase 17, not now.
+- `klasio-marketing` is wired in Phase 17, not now. The existing July 2026 Next.js repo (currently named `klayo-marketing`) is moved into the organisation, renamed `klasio-marketing` and reused (plan #19).
 - **Emits:** the organisation and the `klasio` and `klasio-prototype` repos.
 
 ---
@@ -158,7 +159,7 @@ Some of these change the development plan and the data-layer reference — see [
   |---|---|---|---|
   | `klasio-web` | `klasio` | Root directory `apps/web`, with *Include files outside the Root Directory* on so the workspace packages build; framework Vite; production branch `production` | `app.klasio.com` → production; `staging.klasio.com` → the `main` branch; a preview per pull request |
   | `klasio-prototype` | `klasio-prototype` | Static site using its existing `vercel.json`; Deployment Protection → Vercel Authentication on for every deployment | None; team members only |
-  | `klasio-marketing` | `klasio-marketing` | Created in Phase 17 | `klasio.com`, `www.klasio.com` |
+  | `klasio-marketing` | `klasio-marketing` | Wired in Phase 17 (the existing repo, renamed) | `klasio.com`, `www.klasio.com` |
 
 - In Cloudflare, add the DNS records Vercel shows for each domain as **DNS only** (grey cloud). Vercel issues the certificates.
 - `klasio-web` connects to its repo once the scaffold exists; its environment variables are in D4.
@@ -174,7 +175,7 @@ Some of these change the development plan and the data-layer reference — see [
   - Region: EU West (Amsterdam). Health check path: `/v1/health`.
   - Deploys: staging deploys the `main` branch; production deploys the `production` branch, which only the release workflow moves (D2).
 - Custom domains: `api-staging.klasio.com` on staging and `api.klasio.com` on production. Hobby allows two. Add the records Railway shows in Cloudflare.
-- Phase 2 adds a `worker` service (same repo, the outbox worker's start command, no domain).
+- Phase 2 adds a `worker` service (same repo, the outbox worker's start command, no domain) and a private `scanner` service running ClamAV (official ClamAV image, no public domain, reachable only on Railway's private network; plan #82).
 - **Emits:** the API hosts. A `RAILWAY_TOKEN` is needed only if CI ever deploys directly.
 
 ---
@@ -211,13 +212,6 @@ Some of these change the development plan and the data-layer reference — see [
 - Create an organisation auth token for source-map uploads.
 - **Emits:** `VITE_SENTRY_DSN`, `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`.
 
-### C6. External uptime monitor (by launch — Phase 18)
-- Sign up for a free-tier external uptime monitor (Better Stack or UptimeRobot) with `ops@klasio.com`.
-- Monitor `https://api.klasio.com/v1/health` and `https://app.klasio.com` every few minutes, and alert by email and phone. Service down must page you; it never waits for someone to open System Health.
-- It has to run **outside** Railway, Supabase and Vercel. A check that runs inside the thing it watches reports "fine" while the box is down.
-- Leave its public status page off (plan #36). When it is turned on, set it up like the owner console's status-page preview: five customer-facing components — Klasio app, Sign-in, Email notifications, File uploads & downloads, Billing & payments — each fed by the monitors behind it, and incident posts written for a centre admin. Never infrastructure names (Railway, Supabase, Resend) on the public page.
-- **Emits:** nothing the code reads — alert routing only.
-
 ### C4. Supabase Auth wiring (after B1, B2 and C2)
 On both `klasio-staging` and `klasio-prod`:
 - **Custom SMTP:** host, port and user from C2, with that environment's Resend API key as the password; sender `no-reply@send.klasio.com`, name `Klasio`. Password-recovery and email-change mail now goes through Resend.
@@ -227,6 +221,13 @@ On both `klasio-staging` and `klasio-prod`:
 
 ### C5. PostHog — deferred
 - Set it up in Phase 8, before the M1 pilot: EU cloud, staff roles only. The student role is never tracked (plan #11).
+
+### C6. External uptime monitor (by launch — Phase 18)
+- Sign up for a free-tier external uptime monitor (Better Stack or UptimeRobot) with `ops@klasio.com`.
+- Monitor `https://api.klasio.com/v1/health` and `https://app.klasio.com` every few minutes, and alert by email and phone. Service down must page you; it never waits for someone to open System Health.
+- It has to run **outside** Railway, Supabase and Vercel. A check that runs inside the thing it watches reports "fine" while the box is down.
+- Leave its public status page off (plan #36). When it is turned on, set it up like the owner console's status-page preview: five customer-facing components — Klasio app, Sign-in, Email notifications, File uploads & downloads, Billing & payments — each fed by the monitors behind it, and incident posts written for a centre admin. Never infrastructure names (Railway, Supabase, Resend) on the public page.
+- **Emits:** nothing the code reads — alert routing only.
 
 ---
 
@@ -242,7 +243,7 @@ klasio/                      private · npm workspaces · Node 22
 │  └─ api/                  Fastify + TS         → Railway klasio-api (repo root, workspace commands)
 ├─ packages/
 │  ├─ shared/               zod schemas, shared types (plan #3)
-│  ├─ db/                   Supabase client factory, generated types
+│  ├─ db/                   generated types (types.gen.ts); the clients live in apps/web/src/lib and apps/api/src/lib
 │  └─ ui/                   tokens.css, components (plan #1)
 ├─ supabase/                config.toml, migrations/, seed.sql, tests/
 ├─ e2e/                     Playwright smoke tests (plan #5)
@@ -297,7 +298,7 @@ Pull-request previews share the staging database and API, so a preview whose mig
 | Variable | Value |
 |---|---|
 | `APP_ENV` | `staging` / `production` |
-| `WEB_ORIGIN` | `https://staging.klasio.com` / `https://app.klasio.com` (the API's CORS allow-list) |
+| `WEB_ORIGIN` | `https://staging.klasio.com` / `https://app.klasio.com` — the API's CORS allow-list, and the exact `Origin` the refresh-cookie endpoints accept (CSRF, plan #64) |
 | `MARKETING_ORIGIN` | unset / `https://klasio.com` — the one extra CORS origin, allowed on `GET /v1/plans` only (plan #37) |
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Used when the API calls Supabase Auth for staff sign-in |
@@ -311,6 +312,7 @@ Pull-request previews share the staging database and API, so a preview whose mig
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | That environment's key and webhook secret |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Added in Phase 13 |
 | `SENTRY_DSN` | API DSN |
+| `SCANNER_URL` | The `scanner` service's private-network address (from Phase 2; API and worker) |
 
 Railway sets `PORT` itself.
 
@@ -357,7 +359,7 @@ Checked September 2026. Prices exclude VAT; dollar amounts are converted roughly
 | Cloudflare | Free; R2 usage; Turnstile | ~£0 (R2 has no egress fees) | pennies |
 | Supabase | Free organisation → Pro | $0 | ~$35 (Pro + second project); point-in-time recovery adds ~$100 from M2 |
 | Vercel | Pro, 1 seat | $20 | $20 |
-| Railway | Hobby | $5 (includes $5 usage) | $5 + usage (worker from Phase 2) |
+| Railway | Hobby | $5 (includes $5 usage) | $5 + usage (worker and the ClamAV scanner from Phase 2; the scanner needs a few GB of memory for its signature database, so it is the largest line here) |
 | Resend | Free → paid | $0 | Paid plan once email exceeds 100/day |
 | Sentry | Developer | $0 | $0 until a second user |
 | Uptime monitor | Free tier (C6) | — | $0 |
@@ -406,3 +408,5 @@ When every box is ticked, run the walking-skeleton prompt: the repo scaffold, th
 - **`supabase/README.md`:** rewritten — local-development section, folder layout, access model and configuration.
 
 Since these were applied, a full audit of all three documents ran and closed roughly 150 further findings, the owner-console rulings (plan #34–#37) added `storage_reconciliations`, and per-audience trials added `trial_offers`; the reference is **v5** at 119 tables, and 125 after the teacher-surface rulings (plan #45–#55). None of these changed a Phase 0 decision. The rulings touched this runbook in four places only: `status.klasio.com` is reserved rather than planned, C6 adds an external uptime monitor, D4 adds `MARKETING_ORIGIN`, and C1 creates plan prices from the owner console.
+
+The December 2026 audit (`docs/AUDIT-REPORT.md`) changed no decision here. It aligned plan Phase 0 with this runbook (the CI steps, `klasio-marketing` wired in Phase 17, the `packages/ui` folders) and moved C6 after C5. Its session ruling (plan #64) also makes `WEB_ORIGIN` the CSRF `Origin` check for the refresh cookie.

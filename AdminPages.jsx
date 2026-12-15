@@ -452,133 +452,584 @@ const AdminStudentsPage = () => {
   );
 };
 
-// ─── Enrol Student — full-page multi-step flow ───────────────────────────────────
-const STUDENT_STEPS = ['Personal Details', 'Guardian Info', 'Academic', 'Additional'];
+// ─── Person forms — shared chrome for "Add student" / "Add teacher" ──────────────
+// One scrolling page, two columns: the record itself on the left (personal,
+// contact, guardians / professional) and the admin-side panels on the right
+// (identifiers, academic / payroll, extras). Save, Save as draft and Cancel sit in
+// the title row so they're reachable without scrolling a long form.
+const PF_DIAL_CODES = ['+44','+353','+1','+33','+34','+49','+39','+31','+48','+91','+92','+880','+234','+254','+27','+971','+966','+90','+61','+86'];
+const PF_GENDERS = ['Female','Male','Non-binary','Prefer not to say'];
+const PF_RELATIONS = ['Mother','Father','Parent','Guardian','Grandparent','Carer','Sibling','Partner','Friend','Other'];
+const pfTodayISO = () => new Date().toISOString().slice(0, 10);
+// Number + dialling code → one stored string. A UK trunk "0" is dropped once a
+// code is in front of it (+44 7700… not +44 07700…).
+const pfJoinPhone = (code, num) => {
+  const n = (num || '').trim();
+  if (!n) return '';
+  if (n.startsWith('+')) return n;
+  return `${code} ${n.replace(/^0+/, '')}`;
+};
+const pfPhoneOk = num => !num.trim() || /^[\d\s()-]{6,}$/.test(num.trim());
+const pfEmailOk = e => !e.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+const pfInvalidBg = on => (on ? { background: DS.dangerBg } : undefined);
+const pfFileMeta = f => ({ name: f.name, size: f.size, type: f.type, addedOn: pfTodayISO() });
+const pfFmtSize = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+// Profile photos are shrunk to a small JPEG before they touch localStorage — a raw
+// 2 MB upload would eat most of the store's quota on its own.
+const pfDownscaleImage = (file, max = 192) => new Promise(resolve => {
+  const reader = new FileReader();
+  reader.onerror = () => resolve(null);
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => resolve(null);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Draft persistence: one slot per form, restored on the next visit until the
+// record is saved or the draft discarded. `omit` keeps secrets (a temporary
+// password) out of storage.
+const usePfDraft = (key, initial, omit = []) => {
+  const storageKey = 'tutoros.draft.' + key;
+  const [restored, setRestored] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (e) { return null; }
+  });
+  const [form, setForm] = React.useState(() => (restored && restored.form ? { ...initial, ...restored.form } : initial));
+  const [savedAt, setSavedAt] = React.useState(null);
+  const saveDraft = () => {
+    const copy = { ...form };
+    omit.forEach(k => { delete copy[k]; });
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ form: copy, savedAt: new Date().toISOString() }));
+      setSavedAt(new Date());
+    } catch (e) { setSavedAt('error'); }
+  };
+  const clearDraft = () => { try { localStorage.removeItem(storageKey); } catch (e) {} setRestored(null); };
+  const discardDraft = () => { clearDraft(); setForm(initial); setSavedAt(null); };
+  return { form, setForm, restored, savedAt, saveDraft, clearDraft, discardDraft };
+};
+
+// After a failed save, bring the first invalid control into view.
+const pfScrollToFirstError = () => setTimeout(() => {
+  const el = document.querySelector('[aria-invalid="true"], [data-pf-err="true"]');
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (el.focus) el.focus({ preventScroll: true });
+}, 30);
+
+const PfHeader = ({ title, backLabel, onBack, onCancel, onDraft, onSave, saveLabel, savedAt, errorCount }) => (
+  <div style={{ marginBottom: 20 }}>
+    <BackLink onClick={onBack} label={backLabel} />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+      <h1 style={{ fontSize: 22, fontWeight: 700, color: DS.text, margin: 0, letterSpacing: '-0.4px' }}>{title}</h1>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        {errorCount > 0 && (
+          <span role="alert" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: DS.danger, fontWeight: 500, marginRight: 4 }}>
+            <Icon name="alert" size={13} />{errorCount === 1 ? '1 field needs attention' : `${errorCount} fields need attention`}
+          </span>
+        )}
+        {savedAt && errorCount === 0 && (
+          <span aria-live="polite" style={{ fontSize: 12.5, color: savedAt === 'error' ? DS.danger : DS.muted, marginRight: 4 }}>
+            {savedAt === 'error' ? 'Draft could not be saved' : `Draft saved ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+          </span>
+        )}
+        <Btn variant="secondary" onClick={onCancel}>Cancel</Btn>
+        <Btn variant="secondary" onClick={onDraft} style={{ background: DS.surface }}>Save as draft</Btn>
+        <Btn variant="primary" icon="check" onClick={onSave}>{saveLabel}</Btn>
+      </div>
+    </div>
+  </div>
+);
+
+const PfDraftBanner = ({ restored, onDiscard }) => {
+  if (!restored || !restored.savedAt) return null;
+  const when = new Date(restored.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', marginBottom: 16, borderRadius: 10, background: DS.accentLight, border: `1px solid ${DS.accentBorder}`, fontSize: 13, color: DS.sub }}>
+      <Icon name="file" size={15} color={DS.accent} />
+      <span style={{ flex: 1 }}>Restored your draft from {when}.</span>
+      <button type="button" onClick={onDiscard} style={{ background: 'none', border: 'none', color: DS.accent, fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Discard draft</button>
+    </div>
+  );
+};
+
+// Two-column page grid; collapses to one column on narrower screens.
+const PfColumns = ({ left, right }) => (
+  <>
+    <style>{`.pf-cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+      .pf-col{display:flex;flex-direction:column;gap:20px;min-width:0}
+      @media (max-width:1180px){.pf-cols{grid-template-columns:minmax(0,1fr)}}`}</style>
+    <div className="pf-cols">
+      <div className="pf-col">{left}</div>
+      <div className="pf-col">{right}</div>
+    </div>
+  </>
+);
+
+const PfCard = ({ title, children, aside }) => (
+  <Card>
+    <div style={{ padding: '20px 22px 6px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 16 }}>
+        <h2 style={{ fontSize: 17, fontWeight: 600, color: DS.text, margin: 0, letterSpacing: '-0.2px' }}>{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </div>
+  </Card>
+);
+
+const PfSubhead = ({ children }) => (
+  <div style={{ fontSize: 14.5, fontWeight: 600, color: DS.text, margin: '6px 0 12px' }}>{children}</div>
+);
+
+const PfGrid = ({ cols = '1fr 1fr', children }) => (
+  <div style={{ display: 'grid', gridTemplateColumns: cols, gap: '0 14px' }}>{children}</div>
+);
+
+// Read-only, system-assigned value (IDs, generated usernames).
+const PfAuto = ({ value }) => (
+  <Input value={value} readOnly tabIndex={-1} style={{ background: DS.surface, color: DS.muted, cursor: 'default' }} />
+);
+
+// Dialling-code select fused to the number input, as one control.
+const PfPhone = ({ code, number, onCode, onNumber, invalid, placeholder = '7700 900123', label = 'Phone number' }) => {
+  const [focused, setFocused] = React.useState(false);
+  const line = invalid ? DS.dangerBorder : DS.border;
+  return (
+    <div onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={{
+      display: 'flex', alignItems: 'stretch', borderRadius: 8, overflow: 'hidden',
+      border: `1px solid ${invalid ? DS.dangerBorder : focused ? DS.accent : DS.border}`,
+      boxShadow: focused ? `0 0 0 3px ${DS.accentLight}` : 'none',
+      background: invalid ? DS.dangerBg : DS.bg, transition: 'border-color 0.12s, box-shadow 0.12s',
+    }}>
+      <div style={{ position: 'relative', flexShrink: 0, borderRight: `1px solid ${line}`, background: invalid ? 'transparent' : DS.surface }}>
+        <select aria-label={`${label} country code`} value={code} onChange={e => onCode(e.target.value)} style={{
+          appearance: 'none', border: 'none', background: 'transparent', height: '100%',
+          padding: '9px 28px 9px 12px', fontSize: 13.5, color: DS.sub, cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+        }}>
+          {PF_DIAL_CODES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <div style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', color: DS.faint, pointerEvents: 'none', display: 'flex' }}>
+          <Icon name="chevron_d" size={13} />
+        </div>
+      </div>
+      <input type="tel" aria-label={label} aria-invalid={invalid ? 'true' : undefined} value={number}
+        onChange={e => onNumber(e.target.value)} placeholder={placeholder} style={{
+          flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent',
+          padding: '9px 12px', fontSize: 13.5, color: DS.text, fontFamily: 'inherit',
+        }} />
+    </div>
+  );
+};
+
+// "Upload file | chosen-name" control. Size + type are checked here; the file's
+// metadata (not its bytes) is what the record keeps.
+const PfFile = ({ accept, fileName, thumb, onPick, onClear, maxMB, placeholder = 'No file chosen', invalid, label = 'file' }) => {
+  const ref = React.useRef(null);
+  const pick = e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (maxMB && f.size > maxMB * 1048576) { onPick(null, `That file is ${pfFmtSize(f.size)} — the limit is ${maxMB} MB.`); return; }
+    if (accept) {
+      const ok = accept.split(',').map(s => s.trim().toLowerCase()).some(a =>
+        a.startsWith('.') ? f.name.toLowerCase().endsWith(a) : a.endsWith('/*') ? f.type.startsWith(a.slice(0, -1)) : f.type === a);
+      if (!ok) { onPick(null, 'That file type isn’t accepted here.'); return; }
+    }
+    onPick(f, '');
+  };
+  return (
+    <div data-pf-err={invalid ? 'true' : undefined} style={{
+      display: 'flex', alignItems: 'stretch', borderRadius: 8, overflow: 'hidden',
+      border: `1px solid ${invalid ? DS.dangerBorder : DS.border}`, background: invalid ? DS.dangerBg : DS.bg,
+    }}>
+      <button type="button" onClick={() => ref.current && ref.current.click()} style={{
+        padding: '9px 14px', border: 'none', borderRight: `1px solid ${invalid ? DS.dangerBorder : DS.border}`,
+        background: DS.surface, fontSize: 13, fontWeight: 500, color: DS.sub, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'inherit',
+      }}>Upload file</button>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
+        {thumb && <img src={thumb} alt="" style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />}
+        <span style={{ fontSize: 13.5, color: fileName ? DS.text : DS.faint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fileName || placeholder}</span>
+      </div>
+      {fileName && onClear && (
+        <button type="button" aria-label={`Remove ${label}`} onClick={onClear} style={{ padding: '0 10px', border: 'none', background: 'transparent', color: DS.faint, cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+          <Icon name="x" size={14} />
+        </button>
+      )}
+      <input ref={ref} type="file" accept={accept} onChange={pick} style={{ display: 'none' }} />
+    </div>
+  );
+};
+
+const PfSwitch = ({ on, onChange, label, hint }) => (
+  <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} style={{
+    display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '6px 0', marginBottom: 6,
+    background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
+  }}>
+    <Toggle on={on} />
+    <span style={{ minWidth: 0 }}>
+      <span style={{ display: 'block', fontSize: 13.5, color: DS.text, fontWeight: 500 }}>{label}</span>
+      {hint && <span style={{ display: 'block', fontSize: 11.5, color: DS.faint, marginTop: 1 }}>{hint}</span>}
+    </span>
+  </button>
+);
+
+const PfChips = ({ options, selected, onToggle, invalid }) => (
+  <div data-pf-err={invalid ? 'true' : undefined} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+    {options.map(opt => {
+      const on = selected.includes(opt);
+      return (
+        <button key={opt} type="button" aria-pressed={on} onClick={() => onToggle(opt)} style={{
+          padding: '6px 12px', borderRadius: 20, cursor: 'pointer', fontSize: 13, fontWeight: 500, fontFamily: 'inherit',
+          border: `1px solid ${on ? DS.accentBorder : invalid ? DS.dangerBorder : DS.border}`,
+          background: on ? DS.accentLight : DS.bg, color: on ? DS.accent : DS.sub,
+          display: 'inline-flex', alignItems: 'center', gap: 6,
+        }}>{on && <Icon name="check" size={13} color={DS.accent} strokeWidth={2.5} />}{opt}</button>
+      );
+    })}
+  </div>
+);
+
+// Shared "Emergency contact" block (student + teacher).
+const PfEmergency = ({ form, set, show, errs }) => (
+  <>
+    <PfSubhead>Emergency contact</PfSubhead>
+    <PfGrid cols="1fr 1fr 1.2fr">
+      <Field label="Name" error={show && errs.emergencyName}>
+        <Input value={form.emergencyName} onChange={e => set('emergencyName', e.target.value)} placeholder="Enter a full name"
+          invalid={show && !!errs.emergencyName} aria-invalid={show && errs.emergencyName ? 'true' : undefined} style={pfInvalidBg(show && errs.emergencyName)} />
+      </Field>
+      <Field label="Relationship">
+        <Select value={form.emergencyRelation} onChange={e => set('emergencyRelation', e.target.value)}>
+          <option value="">Choose relationship</option>
+          {PF_RELATIONS.map(r => <option key={r}>{r}</option>)}
+        </Select>
+      </Field>
+      <Field label="Phone number" error={show && errs.emergencyPhone}>
+        <PfPhone label="Emergency contact phone" code={form.emergencyCode} number={form.emergencyPhone}
+          onCode={v => set('emergencyCode', v)} onNumber={v => set('emergencyPhone', v)} invalid={show && !!errs.emergencyPhone} placeholder="e.g. 7700 900123" />
+      </Field>
+    </PfGrid>
+  </>
+);
+
+const pfEmergencyErrs = form => {
+  const any = form.emergencyName.trim() || form.emergencyRelation || form.emergencyPhone.trim();
+  return {
+    emergencyName: any && !form.emergencyName.trim() ? 'Please tell us who to contact' : '',
+    emergencyPhone: any && !form.emergencyPhone.trim() ? 'Phone number required' : !pfPhoneOk(form.emergencyPhone) ? 'Enter a valid phone number' : '',
+  };
+};
+
+// Next sequential reference in a family (STU-26-0031, TCH-26-014), skipping any
+// already issued.
+const pfNextRef = (prefix, pad, existing) => {
+  const yy = String(new Date().getFullYear()).slice(2);
+  const used = new Set(existing.filter(Boolean));
+  let n = existing.length + 1;
+  let ref = `${prefix}-${yy}-${String(n).padStart(pad, '0')}`;
+  while (used.has(ref)) { n++; ref = `${prefix}-${yy}-${String(n).padStart(pad, '0')}`; }
+  return ref;
+};
+
+// ─── Add Student — single-page enrolment form ────────────────────────────────────
+const STUDENT_FORM_INIT = () => ({
+  firstName: '', lastName: '', gender: '', dob: '', photo: '', photoName: '',
+  email: '', phoneCode: '+44', phone: '', address: '',
+  emergencyName: '', emergencyRelation: '', emergencyCode: '+44', emergencyPhone: '',
+  guardianName: '', guardianRelation: 'Mother', guardianEmail: '', guardianCode: '+44', guardianPhone: '',
+  guardian2Name: '', guardian2Relation: 'Father', guardian2Code: '+44', guardian2Phone: '',
+  altGuardianName: '', altGuardianRelation: 'Guardian', altGuardianCode: '+44', altGuardianPhone: '',
+  year: '', enrolledOn: pfTodayISO(), previousSchool: '', subjects: [], classIds: [],
+  interests: '', senSupport: false, senDetails: '', medicalAlert: false, medicalDetails: '', notes: '',
+  createLogin: true, notify: true,
+});
 
 const EnrolStudentPage = () => {
   const store = useAdminStore();
-  const [step, setStep] = React.useState(0);
+  const draft = usePfDraft('addStudent', STUDENT_FORM_INIT());
+  const { form, setForm } = draft;
   const [touched, setTouched] = React.useState(false);
-  const [form, setForm] = React.useState({
-    firstName:'', lastName:'', dob:'', year:'', email:'', phone:'', address:'',
-    guardianName:'', guardianRelation:'Mother', guardianEmail:'', guardianPhone:'',
-    subjects:[], classIds:[], notes:'', notify:true,
-  });
+  const [fileErr, setFileErr] = React.useState('');
+  const [showAllClasses, setShowAllClasses] = React.useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const toggle = (k, v) => setForm(f => ({ ...f, [k]: f[k].includes(v) ? f[k].filter(x => x !== v) : [...f[k], v] }));
+  usePageTrail([{ label: 'Add student' }]);
 
-  const stepErrs = [
-    { firstName: !form.firstName.trim() ? 'First name is required' : '', lastName: !form.lastName.trim() ? 'Last name is required' : '', year: !form.year ? 'Select a year group' : '' },
-    {},
-    { subjects: form.subjects.length === 0 ? 'Select at least one subject' : '' },
-    {},
-  ];
-  const stepValid = i => !Object.values(stepErrs[i]).some(Boolean);
+  const studentRef = React.useMemo(() => pfNextRef('STU', 4, store.students.map(s => s.studentNumber)), [store.students]);
+  const under13 = window.isUnderThirteen ? window.isUnderThirteen({ dob: form.dob, year: form.year }) : false;
+  const takenUsernames = React.useMemo(() => new Set(store.students.map(s => s.account && s.account.username).filter(Boolean)), [store.students]);
+  const username = React.useMemo(() => (form.firstName.trim() && form.lastName.trim() && window.genUsername)
+    ? window.genUsername(form.firstName, form.lastName, new Set(takenUsernames)) : '', [form.firstName, form.lastName, takenUsernames]);
 
-  const next = () => { setTouched(true); if (!stepValid(step)) return; setTouched(false); setStep(s => Math.min(s + 1, STUDENT_STEPS.length - 1)); };
-  const back = () => step === 0 ? adminNav('students') : setStep(s => s - 1);
-  // A wizard step is a page inside the flow: Students › Enrol student › Guardian Info.
-  usePageTrail([
-    { label: 'Enrol student', onClick: step === 0 ? null : () => setStep(0) },
-    { label: STUDENT_STEPS[step] },
-  ]);
+  const errs = {
+    firstName: !form.firstName.trim() ? 'First name is required' : '',
+    lastName: !form.lastName.trim() ? 'Last name is required' : '',
+    email: !pfEmailOk(form.email) ? 'Enter a valid email address' : '',
+    phone: !pfPhoneOk(form.phone) ? 'Enter a valid phone number' : '',
+    photo: fileErr,
+    ...pfEmergencyErrs(form),
+    guardianEmail: !pfEmailOk(form.guardianEmail) ? 'Enter a valid email address'
+      : (form.createLogin && under13 && !form.guardianEmail.trim()) ? 'Required for under-13s — the parent completes account setup' : '',
+    guardianPhone: !pfPhoneOk(form.guardianPhone) ? 'Enter a valid phone number' : '',
+    guardian2Phone: !pfPhoneOk(form.guardian2Phone) ? 'Enter a valid phone number' : '',
+    altGuardianPhone: !pfPhoneOk(form.altGuardianPhone) ? 'Enter a valid phone number' : '',
+    year: !form.year ? 'Select a year group' : '',
+    subjects: form.subjects.length === 0 ? 'Select at least one subject' : '',
+  };
+  const errorCount = Object.values(errs).filter(Boolean).length;
+  const show = touched;
+  const bad = k => show && !!errs[k];
+  const aria = k => (bad(k) ? 'true' : undefined);
+
+  // Classes for the chosen year group first; "Show all" lifts the filter.
+  const yearNo = (form.year.match(/\d+/) || [])[0];
+  const liveClasses = store.classes.filter(c => c.status !== 'archived');
+  const yearClasses = yearNo ? liveClasses.filter(c => new RegExp(`\\b${yearNo}\\b`).test(c.group || '')) : liveClasses;
+  const visibleClasses = (showAllClasses || !yearNo) ? liveClasses : yearClasses;
+
+  const onPhoto = (file, err) => {
+    setFileErr(err || '');
+    if (!file) return;
+    pfDownscaleImage(file).then(data => {
+      if (!data) { setFileErr('That image couldn’t be read — try a JPG or PNG.'); return; }
+      setForm(f => ({ ...f, photo: data, photoName: file.name }));
+    });
+  };
+
+  const saveDraft = () => { setTouched(false); draft.saveDraft(); };
+  const cancel = () => adminNav('students');
 
   const submit = () => {
     setTouched(true);
-    if (!stepValid(2)) { setStep(2); return; }
-    const teacherNames = [...new Set(form.classIds.map(id => store.classes.find(c => c.id === id)?.teacher).filter(Boolean))];
-    store.addStudent({
-      firstName: form.firstName.trim(), lastName: form.lastName.trim(), name: `${form.firstName.trim()} ${form.lastName.trim()}`,
-      dob: form.dob, year: form.year, email: form.email.trim(), phone: form.phone.trim(), address: form.address.trim(),
-      guardianName: form.guardianName.trim(), guardianRelation: form.guardianRelation, guardianEmail: form.guardianEmail.trim(), guardianPhone: form.guardianPhone.trim(),
-      subjects: form.subjects, classIds: form.classIds, notes: form.notes.trim(),
-      attendance:100, hw:0, status:'active',
-      teacher: teacherNames.join(' / ') || '—', lastSeen:'Just enrolled',
-    });
+    if (errorCount) { pfScrollToFirstError(); return; }
+    const first = form.firstName.trim(), last = form.lastName.trim();
+    const teacherNames = [...new Set(form.classIds.map(id => (store.classes.find(c => c.id === id) || {}).teacher).filter(Boolean))];
+    const guardians = [
+      { role: 'primary', relation: form.guardianRelation, name: form.guardianName.trim(), email: form.guardianEmail.trim(), phone: pfJoinPhone(form.guardianCode, form.guardianPhone) },
+      { role: 'secondary', relation: form.guardian2Relation, name: form.guardian2Name.trim(), email: '', phone: pfJoinPhone(form.guardian2Code, form.guardian2Phone) },
+      { role: 'alternative', relation: form.altGuardianRelation, name: form.altGuardianName.trim(), email: '', phone: pfJoinPhone(form.altGuardianCode, form.altGuardianPhone) },
+    ].filter(g => g.name || g.phone || g.email);
+    const account = (form.createLogin && username && window.synthEmail) ? {
+      status: under13 ? 'invited' : 'pending', setupMethod: 'pending',
+      username, syntheticEmail: window.synthEmail(username), underThirteen: under13, consentRecorded: false,
+      createdVia: 'single', provisionedOn: pfTodayISO(), claimCode: 'BM-' + (window.RAND ? window.RAND(4) : Math.random().toString(36).slice(2, 6).toUpperCase()),
+    } : null;
+    const record = {
+      firstName: first, lastName: last, name: `${first} ${last}`, studentNumber: studentRef,
+      gender: form.gender, dob: form.dob, photo: form.photo || '',
+      email: form.email.trim(), phone: pfJoinPhone(form.phoneCode, form.phone), address: form.address.trim(),
+      emergencyContact: form.emergencyName.trim() ? { name: form.emergencyName.trim(), relation: form.emergencyRelation, phone: pfJoinPhone(form.emergencyCode, form.emergencyPhone) } : null,
+      // Primary guardian stays on the flat fields every existing screen reads.
+      guardianName: form.guardianName.trim(), guardianRelation: form.guardianRelation,
+      guardianEmail: form.guardianEmail.trim(), guardianPhone: pfJoinPhone(form.guardianCode, form.guardianPhone),
+      guardians,
+      year: form.year, enrolledOn: form.enrolledOn, previousSchool: form.previousSchool.trim(),
+      subjects: form.subjects, classIds: form.classIds,
+      interests: form.interests.trim(),
+      senSupport: form.senSupport, senDetails: form.senSupport ? form.senDetails.trim() : '',
+      medicalAlert: form.medicalAlert, medicalDetails: form.medicalAlert ? form.medicalDetails.trim() : '',
+      notes: form.notes.trim(), welcomeEmail: form.notify,
+      attendance: 100, hw: 0, status: 'active',
+      teacher: teacherNames.join(' / ') || '—', lastSeen: 'Just enrolled',
+    };
+    if (account) record.account = account;
+    store.addStudent(record);
+    draft.clearDraft();
     adminNav('students');
   };
 
+  const guardianRow = (label, sub, prefix, withEmail) => (
+    <div style={{ display: 'grid', gridTemplateColumns: '150px minmax(0,1fr) minmax(0,1fr)', gap: '0 14px', alignItems: 'start' }}>
+      <div style={{ paddingTop: 26 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: DS.text }}>{label}</div>
+        {sub && <div style={{ fontSize: 12, color: DS.muted, marginTop: 2 }}>{sub}</div>}
+        <div style={{ marginTop: 8 }}>
+          <Select aria-label={`${label} relationship`} value={form[prefix + 'Relation']} onChange={e => set(prefix + 'Relation', e.target.value)}
+            style={{ padding: '6px 30px 6px 10px', fontSize: 12.5 }}>
+            {PF_RELATIONS.map(r => <option key={r}>{r}</option>)}
+          </Select>
+        </div>
+      </div>
+      <div>
+        <Field label="Name">
+          <Input value={form[prefix + 'Name']} onChange={e => set(prefix + 'Name', e.target.value)} placeholder="Enter guardian name" />
+        </Field>
+        {withEmail && (
+          <Field label="Email" error={bad('guardianEmail') && errs.guardianEmail} hint="Welcome email, reports and account recovery go here">
+            <Input type="email" value={form.guardianEmail} onChange={e => set('guardianEmail', e.target.value)} placeholder="parent@email.com"
+              invalid={bad('guardianEmail')} aria-invalid={aria('guardianEmail')} style={pfInvalidBg(bad('guardianEmail'))} />
+          </Field>
+        )}
+      </div>
+      <Field label="Phone" error={bad(prefix + 'Phone') && errs[prefix + 'Phone']}>
+        <PfPhone label={`${label} phone`} code={form[prefix + 'Code']} number={form[prefix + 'Phone']}
+          onCode={v => set(prefix + 'Code', v)} onNumber={v => set(prefix + 'Phone', v)} invalid={bad(prefix + 'Phone')} placeholder="Enter phone number" />
+      </Field>
+    </div>
+  );
+
+  const left = (<>
+    <PfCard title="Personal information">
+      <PfGrid cols="1fr 1fr">
+        <Field label="First name" required error={bad('firstName') && errs.firstName}>
+          <Input value={form.firstName} onChange={e => set('firstName', e.target.value)} placeholder="First name"
+            invalid={bad('firstName')} aria-invalid={aria('firstName')} style={pfInvalidBg(bad('firstName'))} />
+        </Field>
+        <Field label="Last name" required error={bad('lastName') && errs.lastName}>
+          <Input value={form.lastName} onChange={e => set('lastName', e.target.value)} placeholder="Last name"
+            invalid={bad('lastName')} aria-invalid={aria('lastName')} style={pfInvalidBg(bad('lastName'))} />
+        </Field>
+      </PfGrid>
+      <PfGrid cols="1fr 1fr 1fr">
+        <Field label="Gender">
+          <Select value={form.gender} onChange={e => set('gender', e.target.value)}>
+            <option value="">Select…</option>
+            {PF_GENDERS.map(g => <option key={g}>{g}</option>)}
+          </Select>
+        </Field>
+        <Field label="Date of birth" hint={under13 && form.dob ? 'Under 13 — parental consent applies' : null}>
+          <Input type="date" value={form.dob} onChange={e => set('dob', e.target.value)} />
+        </Field>
+        <Field label="Student ID" hint="Auto-generated">
+          <PfAuto value={studentRef} />
+        </Field>
+      </PfGrid>
+      <Field label="Profile photo" error={bad('photo') && errs.photo} hint="Upload a clear photo (JPG/PNG, max 2 MB)">
+        <PfFile label="photo" accept="image/jpeg,image/png" maxMB={2} fileName={form.photoName} thumb={form.photo}
+          placeholder="No photo chosen" invalid={!!fileErr} onPick={onPhoto}
+          onClear={() => { setFileErr(''); setForm(f => ({ ...f, photo: '', photoName: '' })); }} />
+      </Field>
+    </PfCard>
+
+    <PfCard title="Contact information">
+      <PfGrid cols="1.2fr 1fr">
+        <Field label="Email address" error={bad('email') && errs.email} hint={!bad('email') ? 'Only if the student has their own' : null}>
+          <Input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="student@email.com"
+            invalid={bad('email')} aria-invalid={aria('email')} style={pfInvalidBg(bad('email'))} />
+        </Field>
+        <Field label="Phone number" error={bad('phone') && errs.phone}>
+          <PfPhone code={form.phoneCode} number={form.phone} onCode={v => set('phoneCode', v)} onNumber={v => set('phone', v)} invalid={bad('phone')} />
+        </Field>
+      </PfGrid>
+      <Field label="Address">
+        <Input value={form.address} onChange={e => set('address', e.target.value)} placeholder="Street, town, postcode" />
+      </Field>
+      <PfEmergency form={form} set={set} show={show} errs={errs} />
+    </PfCard>
+
+    <PfCard title="Parent / guardian info">
+      {guardianRow('Primary guardian', 'Main contact', 'guardian', true)}
+      {guardianRow('Second guardian', null, 'guardian2', false)}
+      {guardianRow('Alternative guardian', '(if any)', 'altGuardian', false)}
+    </PfCard>
+
+    <PfCard title="Subjects & classes">
+      <Field label="Subjects" required error={bad('subjects') && errs.subjects}>
+        <PfChips options={SUBJECT_LIST} selected={form.subjects} onToggle={s => toggle('subjects', s)} invalid={bad('subjects')} />
+      </Field>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 8 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: DS.sub }}>
+          Classes {form.classIds.length > 0 && <span style={{ color: DS.accent }}>· {form.classIds.length} selected</span>}
+        </span>
+        {yearNo && (
+          <button type="button" onClick={() => setShowAllClasses(v => !v)} style={{ background: 'none', border: 'none', color: DS.accent, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {showAllClasses ? `Only Year ${yearNo} classes` : `Showing Year ${yearNo} · show all`}
+          </button>
+        )}
+      </div>
+      {!yearNo && <div style={{ fontSize: 12, color: DS.faint, marginBottom: 8 }}>Pick a year group to narrow this list.</div>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8, marginBottom: 16 }}>
+        {visibleClasses.length === 0 && <div style={{ fontSize: 13, color: DS.muted }}>No classes for this year group yet.</div>}
+        {visibleClasses.map(c => {
+          const on = form.classIds.includes(c.id);
+          const color = subjectColor(c.name);
+          const full = c.students >= c.capacity && !on;
+          return (
+            <button key={c.id} type="button" aria-pressed={on} onClick={() => !full && toggle('classIds', c.id)} disabled={full} style={{
+              display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', cursor: full ? 'not-allowed' : 'pointer',
+              padding: '10px 12px', borderRadius: 9, opacity: full ? 0.5 : 1, fontFamily: 'inherit',
+              border: `1px solid ${on ? color : DS.border}`, background: on ? color + '0F' : DS.bg,
+            }}>
+              <div style={{
+                width: 18, height: 18, borderRadius: 5, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: `1.5px solid ${on ? color : DS.borderDark}`, background: on ? color : 'transparent',
+              }}>{on && <Icon name="check" size={12} color="#fff" strokeWidth={3} />}</div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: DS.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</div>
+                <div style={{ fontSize: 11.5, color: DS.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.group} · {c.day} {c.time}</div>
+              </div>
+              <span style={{ fontSize: 11, color: full ? DS.danger : DS.faint, fontWeight: 500 }}>{c.students}/{c.capacity}</span>
+            </button>
+          );
+        })}
+      </div>
+    </PfCard>
+  </>);
+
+  const right = (<>
+    <PfCard title="Administration">
+      <Field label="Login username" hint={form.createLogin ? (username ? 'Auto-generated from the name' : 'Generated once a name is entered') : 'No login will be created'}>
+        <PfAuto value={form.createLogin ? (username || '—') : '—'} />
+      </Field>
+      <PfSwitch on={form.createLogin} onChange={v => set('createLogin', v)} label="Create student login"
+        hint={under13 ? 'Under 13: the parent gets the setup link' : 'Student claims the account with a printed slip'} />
+      <PfSwitch on={form.notify} onChange={v => set('notify', v)} label="Email guardian a welcome message" hint="Sent to the primary guardian's email" />
+    </PfCard>
+
+    <PfCard title="Academic information">
+      <Field label="Year group" required error={bad('year') && errs.year}>
+        <Select value={form.year} onChange={e => set('year', e.target.value)} invalid={bad('year')} aria-invalid={aria('year')} style={pfInvalidBg(bad('year'))}>
+          <option value="">Select year…</option>
+          {YEAR_GROUPS.map(y => <option key={y}>{y}</option>)}
+        </Select>
+      </Field>
+      <Field label="Enrolment date">
+        <Input type="date" value={form.enrolledOn} onChange={e => set('enrolledOn', e.target.value)} />
+      </Field>
+      <Field label="Current / previous school">
+        <Input value={form.previousSchool} onChange={e => set('previousSchool', e.target.value)} placeholder="e.g. Roundhay School" />
+      </Field>
+    </PfCard>
+
+    <PfCard title="Additional information">
+      <Field label="Hobbies / interests">
+        <Textarea value={form.interests} onChange={e => set('interests', e.target.value)} placeholder="e.g. Football, chess, robotics" style={{ minHeight: 70 }} />
+      </Field>
+      <PfSwitch on={form.senSupport} onChange={v => set('senSupport', v)} label="Special educational needs (SEN) support" />
+      {form.senSupport && (
+        <Field>
+          <Textarea value={form.senDetails} onChange={e => set('senDetails', e.target.value)} placeholder="Needs, EHCP status and any adjustments teachers should make" style={{ minHeight: 64 }} />
+        </Field>
+      )}
+      <PfSwitch on={form.medicalAlert} onChange={v => set('medicalAlert', v)} label="Medical condition alert" />
+      {form.medicalAlert && (
+        <Field>
+          <Textarea value={form.medicalDetails} onChange={e => set('medicalDetails', e.target.value)} placeholder="e.g. Allergic to peanuts — carries an EpiPen" style={{ minHeight: 64 }} />
+        </Field>
+      )}
+      <Field label="Notes" hint="Scheduling notes or anything else staff should know">
+        <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Optional notes about this student…" style={{ minHeight: 64 }} />
+      </Field>
+    </PfCard>
+  </>);
+
   return (
-    <div style={pageFrame({ narrow: true })}>
-      <FlowHeader title="Enrol New Student" subtitle="Complete all sections to register a new student"
-        onBack={back} backLabel={step === 0 ? 'Students' : STUDENT_STEPS[step - 1]} />
-      <StepTabs steps={STUDENT_STEPS} current={step} onJump={setStep} />
-
-      <Card>
-        <div style={{ padding:'24px 26px' }}>
-          {step === 0 && (<>
-            <FlowSection icon="user" title="Personal Details" />
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 18px' }}>
-              <Field label="First Name" required error={touched && stepErrs[0].firstName}>
-                <Input value={form.firstName} onChange={e => set('firstName', e.target.value)} invalid={touched && !!stepErrs[0].firstName} placeholder="First name" />
-              </Field>
-              <Field label="Last Name" required error={touched && stepErrs[0].lastName}>
-                <Input value={form.lastName} onChange={e => set('lastName', e.target.value)} invalid={touched && !!stepErrs[0].lastName} placeholder="Last name" />
-              </Field>
-              <Field label="Date of Birth">
-                <Input type="date" value={form.dob} onChange={e => set('dob', e.target.value)} icon="calendar" />
-              </Field>
-              <Field label="Year Group" required error={touched && stepErrs[0].year}>
-                <Select value={form.year} onChange={e => set('year', e.target.value)} invalid={touched && !!stepErrs[0].year}>
-                  <option value="">Select year…</option>
-                  {YEAR_GROUPS.map(y => <option key={y}>{y}</option>)}
-                </Select>
-              </Field>
-              <Field label="Email">
-                <Input type="email" value={form.email} onChange={e => set('email', e.target.value)} icon="mail" placeholder="student@email.com" />
-              </Field>
-              <Field label="Phone">
-                <Input value={form.phone} onChange={e => set('phone', e.target.value)} icon="phone" placeholder="+44 7…" />
-              </Field>
-              <Field label="Home Address" style={{ gridColumn:'1 / -1' }}>
-                <Input value={form.address} onChange={e => set('address', e.target.value)} icon="pin" placeholder="Full address" />
-              </Field>
-            </div>
-          </>)}
-
-          {step === 1 && (<>
-            <FlowSection icon="users" title="Guardian Information" />
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 18px' }}>
-              <Field label="Guardian Name">
-                <Input value={form.guardianName} onChange={e => set('guardianName', e.target.value)} icon="user" placeholder="Parent / guardian name" />
-              </Field>
-              <Field label="Relationship">
-                <Select value={form.guardianRelation} onChange={e => set('guardianRelation', e.target.value)}>
-                  {['Mother','Father','Guardian','Grandparent','Other'].map(r => <option key={r}>{r}</option>)}
-                </Select>
-              </Field>
-              <Field label="Guardian Email">
-                <Input type="email" value={form.guardianEmail} onChange={e => set('guardianEmail', e.target.value)} icon="mail" placeholder="parent@email.com" />
-              </Field>
-              <Field label="Guardian Phone">
-                <Input value={form.guardianPhone} onChange={e => set('guardianPhone', e.target.value)} icon="phone" placeholder="+44 7…" />
-              </Field>
-            </div>
-          </>)}
-
-          {step === 2 && (
-            <AcademicStep form={form} touched={touched} err={stepErrs[2]} classes={store.classes} onToggleSubject={s => toggle('subjects', s)} onToggleClass={c => toggle('classIds', c)} />
-          )}
-
-          {step === 3 && (<>
-            <FlowSection icon="clip" title="Additional Information" />
-            <Field label="Notes" hint="Any context — learning needs, scheduling notes, etc.">
-              <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Optional notes about this student…" />
-            </Field>
-            <label style={{ display:'flex', alignItems:'center', gap:9, cursor:'pointer', padding:'10px 12px', background:DS.surface, border:`1px solid ${DS.border}`, borderRadius:9 }}>
-              <input type="checkbox" checked={form.notify} onChange={e => set('notify', e.target.checked)} style={{ accentColor:DS.accent, width:15, height:15 }} />
-              <span style={{ fontSize:13, color:DS.sub }}>Email the guardian a welcome message and portal login</span>
-            </label>
-          </>)}
-        </div>
-
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 26px', borderTop:`1px solid ${DS.border}`, background:DS.surface }}>
-          <Btn variant="ghost" onClick={back}>{step === 0 ? 'Cancel' : 'Back'}</Btn>
-          {step < STUDENT_STEPS.length - 1
-            ? <Btn variant="primary" icon="chevron_r" onClick={next}>Continue</Btn>
-            : <Btn variant="primary" icon="check" onClick={submit}>Enrol Student</Btn>}
-        </div>
-      </Card>
+    <div style={{ ...pageFrame(), maxWidth: 1320 }}>
+      <PfHeader title="Add new student" backLabel="Students" onBack={cancel} onCancel={cancel}
+        onDraft={saveDraft} onSave={submit} saveLabel="Save & add student"
+        savedAt={draft.savedAt} errorCount={show ? errorCount : 0} />
+      <PfDraftBanner restored={draft.restored} onDiscard={draft.discardDraft} />
+      <PfColumns left={left} right={right} />
     </div>
   );
 };
@@ -3098,110 +3549,323 @@ const TEACHER_TITLES = ['Mr','Mrs','Ms','Dr','Miss'];
 // Normalise a teacher's subjects to an array (older records carry a single string).
 const teacherSubjects = t => Array.isArray(t.subjects) ? t.subjects : (t.subject ? t.subject.split('/').map(s => s.trim()) : []);
 
-// ─── Add Teacher — full-page 3-step flow ─────────────────────────────────────────
-const TEACHER_STEPS = ['Personal', 'Subjects', 'Contract'];
+// ─── Add Teacher — single-page onboarding form ───────────────────────────────────
+const TEACHER_CONTRACTS = ['Full-time', 'Part-time', 'Hourly', 'Contract'];
+const TEACHER_PAY_PERIODS = [
+  { id: 'year', label: 'Year', suffix: '' }, { id: 'month', label: 'Month', suffix: '/month' },
+  { id: 'hour', label: 'Hour', suffix: '/hr' }, { id: 'session', label: 'Session', suffix: '/session' },
+];
+// Temporary password: unambiguous characters, crypto-random where available.
+const pfGenPassword = (n = 12) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+  const buf = new Uint32Array(n);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+  else for (let i = 0; i < n; i++) buf[i] = Math.floor(Math.random() * 4294967295);
+  return Array.from(buf, v => chars[v % chars.length]).join('');
+};
+const pfUsernameFrom = (first, last) => [first, last].map(s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean).join('.');
+
+const TEACHER_FORM_INIT = () => ({
+  title: 'Mr', firstName: '', lastName: '', gender: '', dob: '', photo: '', photoName: '',
+  email: '', phoneCode: '+44', phone: '', address: '',
+  emergencyName: '', emergencyRelation: '', emergencyCode: '+44', emergencyPhone: '',
+  subjects: [], qualifications: '', previousInstitution: '', contract: 'Full-time', startDate: pfTodayISO(),
+  role: 'teacher', username: '', usernameEdited: false, accessMethod: 'invite', tempPassword: pfGenPassword(),
+  salaryAmount: '', salaryPeriod: 'year', niNumber: '', bankName: '', sortCode: '', accountNumber: '',
+  dbsNumber: '', dbsIssued: '', cv: null, idDoc: null, dbsDoc: null,
+});
 
 const AddTeacherPage = () => {
   const store = useAdminStore();
-  const [step, setStep] = React.useState(0);
+  // The temporary password never goes into the saved draft.
+  const draft = usePfDraft('addTeacher', TEACHER_FORM_INIT(), ['tempPassword']);
+  const { form, setForm } = draft;
   const [touched, setTouched] = React.useState(false);
-  const [form, setForm] = React.useState({
-    title:'Mr', firstName:'', lastName:'', email:'', phone:'', address:'', qualifications:'',
-    subjects:[], role:'teacher', contract:'Full-time', startDate:'', salary:'',
-  });
+  const [fileErrs, setFileErrs] = React.useState({});
+  const [showPw, setShowPw] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const toggle = (k, v) => setForm(f => ({ ...f, [k]: f[k].includes(v) ? f[k].filter(x => x !== v) : [...f[k], v] }));
+  usePageTrail([{ label: 'Add teacher' }]);
 
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const stepErrs = [
-    { firstName: !form.firstName.trim() ? 'First name is required' : '', lastName: !form.lastName.trim() ? 'Last name is required' : '', email: !form.email.trim() ? 'Email is required' : !emailValid ? 'Enter a valid email' : '' },
-    { subjects: form.subjects.length === 0 ? 'Select at least one subject' : '' },
-    {},
-  ];
-  const stepValid = i => !Object.values(stepErrs[i]).some(Boolean);
-  const next = () => { setTouched(true); if (!stepValid(step)) return; setTouched(false); setStep(s => Math.min(s + 1, TEACHER_STEPS.length - 1)); };
-  const back = () => step === 0 ? adminNav('teachers') : setStep(s => s - 1);
-  usePageTrail([
-    { label: 'Register a teacher', onClick: step === 0 ? null : () => setStep(0) },
-    { label: TEACHER_STEPS[step] },
-  ]);
+  // A draft restored without its password gets a fresh one.
+  React.useEffect(() => { if (!form.tempPassword) set('tempPassword', pfGenPassword()); }, []);
+
+  const teacherRef = React.useMemo(() => pfNextRef('TCH', 3, store.teachers.map(t => t.staffNumber)), [store.teachers]);
+  const autoUsername = pfUsernameFrom(form.firstName, form.lastName);
+  const username = form.usernameEdited ? form.username : autoUsername;
+  const takenUsernames = React.useMemo(() => new Set(store.teachers.flatMap(t => [
+    t.account && t.account.username, (t.email || '').split('@')[0].toLowerCase(),
+  ]).filter(Boolean)), [store.teachers]);
+  const emailTaken = !!form.email.trim() && store.teachers.some(t => (t.email || '').toLowerCase() === form.email.trim().toLowerCase());
+
+  const ni = form.niNumber.replace(/\s+/g, '').toUpperCase();
+  const errs = {
+    firstName: !form.firstName.trim() ? 'First name is required' : '',
+    lastName: !form.lastName.trim() ? 'Last name is required' : '',
+    photo: fileErrs.photo || '',
+    email: !form.email.trim() ? 'Email is required' : !pfEmailOk(form.email) ? 'Enter a valid email address' : emailTaken ? 'A teacher with this email already exists' : '',
+    phone: !pfPhoneOk(form.phone) ? 'Enter a valid phone number' : '',
+    ...pfEmergencyErrs(form),
+    subjects: form.subjects.length === 0 ? 'Select at least one subject' : '',
+    username: !username ? 'Choose a username' : !/^[a-z0-9._-]{3,}$/.test(username) ? 'Use 3+ lowercase letters, numbers, dots or dashes' : takenUsernames.has(username) ? 'That username is already taken' : '',
+    salaryAmount: form.salaryAmount && !/^\d[\d,]*(\.\d{1,2})?$/.test(form.salaryAmount.trim()) ? 'Enter an amount, e.g. 42,000' : '',
+    niNumber: ni && !/^[A-Z]{2}\d{6}[A-D]$/.test(ni) ? 'Enter a valid NI number, e.g. QQ 12 34 56 C' : '',
+    sortCode: form.sortCode && !/^\d{2}-?\d{2}-?\d{2}$/.test(form.sortCode.trim()) ? 'Sort code is 6 digits, e.g. 20-00-00' : '',
+    accountNumber: form.accountNumber && !/^\d{8}$/.test(form.accountNumber.trim()) ? 'Account number is 8 digits' : '',
+    cv: fileErrs.cv || '', idDoc: fileErrs.idDoc || '', dbsDoc: fileErrs.dbsDoc || '',
+  };
+  const errorCount = Object.values(errs).filter(Boolean).length;
+  const show = touched;
+  const bad = k => show && !!errs[k];
+  const aria = k => (bad(k) ? 'true' : undefined);
+
+  const onPhoto = (file, err) => {
+    setFileErrs(e => ({ ...e, photo: err || '' }));
+    if (!file) return;
+    pfDownscaleImage(file).then(data => {
+      if (!data) { setFileErrs(e => ({ ...e, photo: 'That image couldn’t be read — try a JPG or PNG.' })); return; }
+      setForm(f => ({ ...f, photo: data, photoName: file.name }));
+    });
+  };
+  const onDoc = key => (file, err) => {
+    setFileErrs(e => ({ ...e, [key]: err || '' }));
+    if (file) set(key, pfFileMeta(file));
+  };
+  const clearDoc = key => () => { setFileErrs(e => ({ ...e, [key]: '' })); set(key, null); };
+
+  const regenerate = () => { set('tempPassword', pfGenPassword()); setCopied(false); };
+  const copyPw = () => {
+    try { navigator.clipboard.writeText(form.tempPassword); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch (e) {}
+  };
+
+  const saveDraft = () => { setTouched(false); draft.saveDraft(); };
+  const cancel = () => adminNav('teachers');
 
   const submit = () => {
     setTouched(true);
-    if (!stepValid(0)) { setStep(0); return; }
-    if (!stepValid(1)) { setStep(1); return; }
-    const name = `${form.title} ${form.firstName.trim()} ${form.lastName.trim()}`.trim();
+    if (errorCount) { pfScrollToFirstError(); return; }
+    const first = form.firstName.trim(), last = form.lastName.trim();
+    const name = `${form.title} ${first} ${last}`.trim();
+    const period = TEACHER_PAY_PERIODS.find(p => p.id === form.salaryPeriod) || TEACHER_PAY_PERIODS[0];
+    const amount = form.salaryAmount.trim();
+    const invite = form.accessMethod === 'invite';
+    const today = pfTodayISO();
     store.addTeacher({
-      title: form.title, firstName: form.firstName.trim(), lastName: form.lastName.trim(), name,
+      title: form.title, firstName: first, lastName: last, name, staffNumber: teacherRef,
+      gender: form.gender, dob: form.dob, photo: form.photo || '',
       subject: form.subjects.join(' / '), subjects: form.subjects,
-      email: form.email.trim(), phone: form.phone.trim(), address: form.address.trim(),
-      qualifications: form.qualifications.trim(), role: form.role, contract: form.contract,
-      startDate: form.startDate, salary: form.salary,
-      status:'active', classes:0, students:0, hwToMark:0, attendance:100, rating:0,
-      joined: 'Joined ' + new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }),
+      email: form.email.trim(), phone: pfJoinPhone(form.phoneCode, form.phone), address: form.address.trim(),
+      emergencyContact: form.emergencyName.trim() ? { name: form.emergencyName.trim(), relation: form.emergencyRelation, phone: pfJoinPhone(form.emergencyCode, form.emergencyPhone) } : null,
+      qualifications: form.qualifications.trim(), previousInstitution: form.previousInstitution.trim(),
+      role: form.role, contract: form.contract, startDate: form.startDate,
+      // `salary` stays the display string the profile reads; amount/period are the parts.
+      salary: amount ? `£${amount}${period.suffix}` : '', salaryAmount: amount, salaryPeriod: form.salaryPeriod,
+      payroll: { niNumber: ni, bankName: form.bankName.trim(), sortCode: form.sortCode.trim(), accountNumber: form.accountNumber.trim() },
+      dbs: (form.dbsNumber.trim() || form.dbsIssued) ? { number: form.dbsNumber.trim(), issuedOn: form.dbsIssued } : null,
+      documents: { cv: form.cv, id: form.idDoc, dbs: form.dbsDoc },
+      status: 'active', classes: 0, students: 0, hwToMark: 0, attendance: 100, rating: 0,
+      joined: 'Joined ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
       color: TEACHER_PALETTE[Math.floor(Math.random() * TEACHER_PALETTE.length)],
+      // The login is separate from the staff record: invited until they accept the
+      // email, or pending until they first sign in with the temporary password.
+      account: {
+        status: invite ? 'invited' : 'pending', setupMethod: invite ? 'pending' : 'temp-password',
+        username, invitedOn: today, employmentType: form.contract, internalNotes: '',
+        ...(invite && window.genToken ? { inviteToken: window.genToken('tok') } : {}),
+        ...(invite ? {} : { mustChangePassword: true }),
+      },
     });
+    draft.clearDraft();
     adminNav('teachers');
   };
 
+  const left = (<>
+    <PfCard title="Personal information">
+      <PfGrid cols="110px 1fr 1fr">
+        <Field label="Title">
+          <Select value={form.title} onChange={e => set('title', e.target.value)}>{TEACHER_TITLES.map(t => <option key={t}>{t}</option>)}</Select>
+        </Field>
+        <Field label="First name" required error={bad('firstName') && errs.firstName}>
+          <Input value={form.firstName} onChange={e => set('firstName', e.target.value)} placeholder="First name"
+            invalid={bad('firstName')} aria-invalid={aria('firstName')} style={pfInvalidBg(bad('firstName'))} />
+        </Field>
+        <Field label="Last name" required error={bad('lastName') && errs.lastName}>
+          <Input value={form.lastName} onChange={e => set('lastName', e.target.value)} placeholder="Last name"
+            invalid={bad('lastName')} aria-invalid={aria('lastName')} style={pfInvalidBg(bad('lastName'))} />
+        </Field>
+      </PfGrid>
+      <PfGrid cols="1fr 1fr 1.4fr">
+        <Field label="Gender">
+          <Select value={form.gender} onChange={e => set('gender', e.target.value)}>
+            <option value="">Select…</option>
+            {PF_GENDERS.map(g => <option key={g}>{g}</option>)}
+          </Select>
+        </Field>
+        <Field label="Date of birth">
+          <Input type="date" value={form.dob} onChange={e => set('dob', e.target.value)} />
+        </Field>
+        <Field label="Profile photo" error={bad('photo') && errs.photo} hint="Upload a clear photo (JPG/PNG, max 2 MB)">
+          <PfFile label="photo" accept="image/jpeg,image/png" maxMB={2} fileName={form.photoName} thumb={form.photo}
+            placeholder="No photo chosen" invalid={!!fileErrs.photo} onPick={onPhoto}
+            onClear={() => { setFileErrs(e => ({ ...e, photo: '' })); setForm(f => ({ ...f, photo: '', photoName: '' })); }} />
+        </Field>
+      </PfGrid>
+    </PfCard>
+
+    <PfCard title="Contact information">
+      <PfGrid cols="1.2fr 1fr">
+        <Field label="Email address" required error={bad('email') && errs.email}>
+          <Input type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="teacher@school.ac.uk"
+            invalid={bad('email')} aria-invalid={aria('email')} style={pfInvalidBg(bad('email'))} />
+        </Field>
+        <Field label="Phone number" error={bad('phone') && errs.phone}>
+          <PfPhone code={form.phoneCode} number={form.phone} onCode={v => set('phoneCode', v)} onNumber={v => set('phone', v)} invalid={bad('phone')} />
+        </Field>
+      </PfGrid>
+      <Field label="Address">
+        <Input value={form.address} onChange={e => set('address', e.target.value)} placeholder="Street, town, postcode" />
+      </Field>
+      <PfEmergency form={form} set={set} show={show} errs={errs} />
+    </PfCard>
+
+    <PfCard title="Professional information">
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 1px minmax(0,1fr)', gap: '0 20px' }}>
+        <div>
+          <Field label="Teacher ID" hint="Auto-generated"><PfAuto value={teacherRef} /></Field>
+          <Field label="Start date">
+            <Input type="date" value={form.startDate} onChange={e => set('startDate', e.target.value)} />
+          </Field>
+          <Field label="Employment type">
+            <Select value={form.contract} onChange={e => set('contract', e.target.value)}>{TEACHER_CONTRACTS.map(c => <option key={c}>{c}</option>)}</Select>
+          </Field>
+          <Field label="Qualifications">
+            <Input value={form.qualifications} onChange={e => set('qualifications', e.target.value)} placeholder="e.g. PGCE, BSc Mathematics" />
+          </Field>
+        </div>
+        <div style={{ background: DS.border, marginBottom: 16 }} />
+        <div>
+          <Field label="Subjects taught" required error={bad('subjects') && errs.subjects}>
+            <PfChips options={SUBJECT_OPTIONS} selected={form.subjects} onToggle={s => toggle('subjects', s)} invalid={bad('subjects')} />
+          </Field>
+          <Field label="Previous institution">
+            <Input value={form.previousInstitution} onChange={e => set('previousInstitution', e.target.value)} placeholder="e.g. Leeds Grammar School" />
+          </Field>
+        </div>
+      </div>
+    </PfCard>
+  </>);
+
+  const right = (<>
+    <PfCard title="Account & access">
+      <Field label="Username" required error={bad('username') && errs.username}
+        hint={!bad('username') ? (form.usernameEdited ? 'Custom username' : 'Auto-generated from the name — you can change it') : null}>
+        <Input value={username} onChange={e => setForm(f => ({ ...f, username: e.target.value.toLowerCase(), usernameEdited: true }))}
+          placeholder="first.last" invalid={bad('username')} aria-invalid={aria('username')} style={pfInvalidBg(bad('username'))} />
+      </Field>
+      <Field label="Role">
+        <Select value={form.role} onChange={e => set('role', e.target.value)}>
+          <option value="teacher">Teacher</option><option value="lead">Lead Teacher</option><option value="admin">Teacher + Admin</option>
+        </Select>
+      </Field>
+      <Field label="How they sign in">
+        <Segmented fullWidth value={form.accessMethod} onChange={v => set('accessMethod', v)}
+          options={[{ id: 'invite', label: 'Email invite' }, { id: 'password', label: 'Temporary password' }]} />
+      </Field>
+      {form.accessMethod === 'invite' ? (
+        <div style={{ display: 'flex', gap: 9, padding: '10px 12px', marginBottom: 16, borderRadius: 9, background: DS.surface, border: `1px solid ${DS.border}`, fontSize: 12.5, color: DS.sub, lineHeight: 1.45 }}>
+          <Icon name="mail" size={15} color={DS.accent} />
+          <span>We’ll email {form.email.trim() || 'them'} a link to set their own password.</span>
+        </div>
+      ) : (<>
+        <Field label="Password" hint="Share it securely — they must change it at first sign-in">
+          <div style={{ position: 'relative' }}>
+            <Input value={form.tempPassword} readOnly type={showPw ? 'text' : 'password'}
+              style={{ background: DS.surface, fontFamily: showPw ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : 'inherit', paddingRight: 70 }} />
+            <div style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 2 }}>
+              <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} title={showPw ? 'Hide' : 'Show'} onClick={() => setShowPw(v => !v)}
+                style={{ padding: 5, border: 'none', background: 'none', cursor: 'pointer', color: showPw ? DS.accent : DS.faint, display: 'flex' }}><Icon name="eye" size={15} /></button>
+              <button type="button" aria-label="Copy password" title={copied ? 'Copied' : 'Copy'} onClick={copyPw}
+                style={{ padding: 5, border: 'none', background: 'none', cursor: 'pointer', color: copied ? DS.success : DS.faint, display: 'flex' }}><Icon name={copied ? 'check' : 'copy'} size={15} /></button>
+            </div>
+          </div>
+        </Field>
+        <button type="button" onClick={regenerate} style={{
+          width: '100%', padding: '9px 12px', marginBottom: 16, borderRadius: 8, border: `1px solid ${DS.accentBorder}`,
+          background: DS.accentLight, color: DS.accent, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+        }}><Icon name="zap" size={14} />Regenerate password</button>
+      </>)}
+    </PfCard>
+
+    <PfCard title="Payroll & administration">
+      <Field label="Salary / rate" error={bad('salaryAmount') && errs.salaryAmount}>
+        <div style={{ display: 'flex', alignItems: 'stretch', borderRadius: 8, overflow: 'hidden', border: `1px solid ${bad('salaryAmount') ? DS.dangerBorder : DS.border}`, background: bad('salaryAmount') ? DS.dangerBg : DS.bg }}>
+          <span style={{ display: 'flex', alignItems: 'center', padding: '0 0 0 12px', fontSize: 13.5, color: DS.muted }}>£</span>
+          <input aria-label="Salary amount" aria-invalid={aria('salaryAmount')} inputMode="decimal" value={form.salaryAmount}
+            onChange={e => set('salaryAmount', e.target.value)} placeholder="42,000"
+            style={{ flex: 1, minWidth: 0, border: 'none', outline: 'none', background: 'transparent', padding: '9px 8px', fontSize: 13.5, color: DS.text, fontFamily: 'inherit' }} />
+          <div style={{ position: 'relative', borderLeft: `1px solid ${DS.border}` }}>
+            <select aria-label="Pay period" value={form.salaryPeriod} onChange={e => set('salaryPeriod', e.target.value)} style={{
+              appearance: 'none', border: 'none', background: 'transparent', height: '100%', padding: '9px 28px 9px 12px',
+              fontSize: 13, color: DS.muted, cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+            }}>{TEACHER_PAY_PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+            <div style={{ position: 'absolute', right: 9, top: '50%', transform: 'translateY(-50%)', color: DS.faint, pointerEvents: 'none', display: 'flex' }}><Icon name="chevron_d" size={13} /></div>
+          </div>
+        </div>
+      </Field>
+      <Field label="National Insurance number" error={bad('niNumber') && errs.niNumber}>
+        <Input value={form.niNumber} onChange={e => set('niNumber', e.target.value.toUpperCase())} placeholder="QQ 12 34 56 C"
+          invalid={bad('niNumber')} aria-invalid={aria('niNumber')} style={pfInvalidBg(bad('niNumber'))} />
+      </Field>
+      <PfSubhead>Bank account details</PfSubhead>
+      <Field label="Bank name">
+        <Input value={form.bankName} onChange={e => set('bankName', e.target.value)} placeholder="e.g. Barclays" />
+      </Field>
+      <PfGrid cols="1fr 1.3fr">
+        <Field label="Sort code" error={bad('sortCode') && errs.sortCode}>
+          <Input value={form.sortCode} onChange={e => set('sortCode', e.target.value)} placeholder="20-00-00" inputMode="numeric"
+            invalid={bad('sortCode')} aria-invalid={aria('sortCode')} style={pfInvalidBg(bad('sortCode'))} />
+        </Field>
+        <Field label="Account number" error={bad('accountNumber') && errs.accountNumber}>
+          <Input value={form.accountNumber} onChange={e => set('accountNumber', e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="12345678" inputMode="numeric"
+            invalid={bad('accountNumber')} aria-invalid={aria('accountNumber')} style={pfInvalidBg(bad('accountNumber'))} />
+        </Field>
+      </PfGrid>
+    </PfCard>
+
+    <PfCard title="Documents & checks">
+      <Field label="CV / résumé" error={bad('cv') && errs.cv} hint="PDF or DOCX, max 5 MB">
+        <PfFile label="CV" accept=".pdf,.doc,.docx" maxMB={5} fileName={form.cv && form.cv.name} placeholder="No file chosen"
+          invalid={!!fileErrs.cv} onPick={onDoc('cv')} onClear={clearDoc('cv')} />
+      </Field>
+      <Field label="Proof of ID / right to work" error={bad('idDoc') && errs.idDoc} hint="Passport, BRP or driving licence — JPG/PNG/PDF, max 3 MB">
+        <PfFile label="ID document" accept="image/jpeg,image/png,.pdf" maxMB={3} fileName={form.idDoc && form.idDoc.name} placeholder="You haven’t uploaded a file yet"
+          invalid={!!fileErrs.idDoc} onPick={onDoc('idDoc')} onClear={clearDoc('idDoc')} />
+      </Field>
+      <PfSubhead>DBS check</PfSubhead>
+      <PfGrid cols="1.3fr 1fr">
+        <Field label="Certificate number">
+          <Input value={form.dbsNumber} onChange={e => set('dbsNumber', e.target.value.replace(/\D/g, '').slice(0, 12))} placeholder="12 digits" inputMode="numeric" />
+        </Field>
+        <Field label="Issue date">
+          <Input type="date" value={form.dbsIssued} onChange={e => set('dbsIssued', e.target.value)} />
+        </Field>
+      </PfGrid>
+      <Field label="DBS certificate" error={bad('dbsDoc') && errs.dbsDoc} hint="JPG/PNG/PDF, max 3 MB">
+        <PfFile label="DBS certificate" accept="image/jpeg,image/png,.pdf" maxMB={3} fileName={form.dbsDoc && form.dbsDoc.name} placeholder="No file chosen"
+          invalid={!!fileErrs.dbsDoc} onPick={onDoc('dbsDoc')} onClear={clearDoc('dbsDoc')} />
+      </Field>
+    </PfCard>
+  </>);
+
   return (
-    <div style={pageFrame({ narrow: true })}>
-      <FlowHeader title="Register New Teacher" subtitle="Complete all sections to onboard a new teacher"
-        onBack={back} backLabel={step === 0 ? 'Staff' : TEACHER_STEPS[step - 1]} />
-      <StepTabs steps={TEACHER_STEPS} current={step} onJump={setStep} />
-
-      <Card>
-        <div style={{ padding:'24px 26px' }}>
-          {step === 0 && (<>
-            <FlowSection icon="user" title="Personal" />
-            <div style={{ display:'grid', gridTemplateColumns:'120px 1fr 1fr', gap:'0 18px' }}>
-              <Field label="Title"><Select value={form.title} onChange={e => set('title', e.target.value)}>{TEACHER_TITLES.map(t => <option key={t}>{t}</option>)}</Select></Field>
-              <Field label="First Name" required error={touched && stepErrs[0].firstName}><Input value={form.firstName} onChange={e => set('firstName', e.target.value)} invalid={touched && !!stepErrs[0].firstName} placeholder="First name" /></Field>
-              <Field label="Last Name" required error={touched && stepErrs[0].lastName}><Input value={form.lastName} onChange={e => set('lastName', e.target.value)} invalid={touched && !!stepErrs[0].lastName} placeholder="Last name" /></Field>
-            </div>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 18px' }}>
-              <Field label="Email" required error={touched && stepErrs[0].email}><Input type="email" value={form.email} onChange={e => set('email', e.target.value)} invalid={touched && !!stepErrs[0].email} icon="mail" placeholder="teacher@school.ac.uk" /></Field>
-              <Field label="Phone"><Input value={form.phone} onChange={e => set('phone', e.target.value)} icon="phone" placeholder="+44 7…" /></Field>
-              <Field label="Address" style={{ gridColumn:'1 / -1' }}><Input value={form.address} onChange={e => set('address', e.target.value)} icon="pin" placeholder="Full address" /></Field>
-              <Field label="Qualifications" style={{ gridColumn:'1 / -1' }}><Input value={form.qualifications} onChange={e => set('qualifications', e.target.value)} icon="graduation" placeholder="e.g. PGCE, BSc Mathematics" /></Field>
-            </div>
-          </>)}
-
-          {step === 1 && (<>
-            <FlowSection icon="book" title="Subjects Taught" />
-            {touched && stepErrs[1].subjects && <div style={{ fontSize:11.5, color:DS.danger, marginBottom:10 }}>{stepErrs[1].subjects}</div>}
-            <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-              {SUBJECT_OPTIONS.map(sub => {
-                const on = form.subjects.includes(sub);
-                return (
-                  <button key={sub} onClick={() => toggle('subjects', sub)} style={{
-                    padding:'8px 14px', borderRadius:20, cursor:'pointer', fontSize:13, fontWeight:500,
-                    border:`1px solid ${on ? DS.accentBorder : DS.border}`, background: on ? DS.accentLight : DS.bg, color: on ? DS.accent : DS.sub,
-                    display:'inline-flex', alignItems:'center', gap:6,
-                  }}>{on && <Icon name="check" size={13} color={DS.accent} strokeWidth={2.5} />}{sub}</button>
-                );
-              })}
-            </div>
-          </>)}
-
-          {step === 2 && (<>
-            <FlowSection icon="invoice" title="Contract" />
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 18px' }}>
-              <Field label="Role"><Select value={form.role} onChange={e => set('role', e.target.value)}><option value="teacher">Teacher</option><option value="lead">Lead Teacher</option><option value="admin">Teacher + Admin</option></Select></Field>
-              <Field label="Contract Type"><Select value={form.contract} onChange={e => set('contract', e.target.value)}>{['Full-time','Part-time','Hourly','Contract'].map(c => <option key={c}>{c}</option>)}</Select></Field>
-              <Field label="Start Date"><Input type="date" value={form.startDate} onChange={e => set('startDate', e.target.value)} icon="calendar" /></Field>
-              <Field label="Annual Salary / Rate"><Input value={form.salary} onChange={e => set('salary', e.target.value)} icon="invoice" placeholder="e.g. £42,000 or £35/hr" /></Field>
-            </div>
-          </>)}
-        </div>
-
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 26px', borderTop:`1px solid ${DS.border}`, background:DS.surface }}>
-          <Btn variant="ghost" onClick={back}>{step === 0 ? 'Cancel' : 'Back'}</Btn>
-          {step < TEACHER_STEPS.length - 1
-            ? <Btn variant="primary" icon="chevron_r" onClick={next}>Continue</Btn>
-            : <Btn variant="primary" icon="check" onClick={submit}>Register Teacher</Btn>}
-        </div>
-      </Card>
+    <div style={{ ...pageFrame(), maxWidth: 1320 }}>
+      <PfHeader title="Add new teacher" backLabel="Staff" onBack={cancel} onCancel={cancel}
+        onDraft={saveDraft} onSave={submit} saveLabel="Save & add teacher"
+        savedAt={draft.savedAt} errorCount={show ? errorCount : 0} />
+      <PfDraftBanner restored={draft.restored} onDiscard={() => { draft.discardDraft(); setFileErrs({}); }} />
+      <PfColumns left={left} right={right} />
     </div>
   );
 };
