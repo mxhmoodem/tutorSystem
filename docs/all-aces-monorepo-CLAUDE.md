@@ -48,9 +48,9 @@ The reference, plan, runbook and phase prompts live in the **prototype repo's `d
 
 | Document                                                               | Authority over                                                                                                                                     |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/Klasio-Data-Layer-Reference.md` (prototype repo; v5, 127 tables) | Tables, columns, RLS policies, helpers, views, RPCs, endpoints. **Never invent schema.** If something isn't there, propose it in your report first |
-| `docs/klasio-development-plan.md` (prototype repo)                     | Phase order, slice contents, locked decisions (#1–#71), definition of done, known prototype divergences                                            |
-| `docs/klasio-setup-runbook.md` (prototype repo)                        | Accounts, environments, provider configuration, environment variable names                                                                         |
+| `docs/AllAces-Data-Layer-Reference.md` (prototype repo; v5, 127 tables) | Tables, columns, RLS policies, helpers, views, RPCs, endpoints. **Never invent schema.** If something isn't there, propose it in your report first |
+| `docs/all-aces-development-plan.md` (prototype repo)                     | Phase order, slice contents, locked decisions (#1–#71), definition of done, known prototype divergences                                            |
+| `docs/all-aces-setup-runbook.md` (prototype repo)                        | Accounts, environments, provider configuration, environment variable names                                                                         |
 | `docs/prompts/` (prototype repo)                                       | One build prompt per plan phase, generated from the plan and the reference. Where a prompt disagrees with them, they win                           |
 | `docs/PHASE-<N>-INVENTORY.md` (this repo)                              | What each completed phase actually shipped. A **record**, not an authority: a difference from the plan becomes a divergence row or a doc fix       |
 | `docs/UI-COMPONENT-INVENTORY.md` (prototype repo)                      | Which primitives, composites and feature components to build, where each prototype component goes, and the per-component checklist                 |

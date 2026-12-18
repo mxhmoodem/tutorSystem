@@ -6,7 +6,7 @@
 >
 > Membership roles: Centre Admin · Teacher · Student (a person may hold **multiple roles** in a centre via multiple membership rows). Superadmin is a platform claim, not a membership. **Account ownership is a field** — `accounts.owner_profile_id` — not a membership role. DSL is a capability (`dsl_role` = lead/deputy) on a membership, not a role. There is no Parent role — guardians are data entities and email recipients only. **There are no AI features anywhere in the platform** (locked decision #12).
 >
-> This reference and `docs/klasio-development-plan.md` are the authority. The prototype is the behavioural spec for UI; where it disagrees with these two documents, the documents win and the gap is listed under *Known prototype divergences* in the plan.
+> This reference and `docs/all-aces-development-plan.md` are the authority. The prototype is the behavioural spec for UI; where it disagrees with these two documents, the documents win and the gap is listed under *Known prototype divergences* in the plan.
 
 ---
 

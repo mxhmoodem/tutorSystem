@@ -254,7 +254,7 @@ klasio/                      private · npm workspaces · Node 22
 └─ package.json, tsconfig.base.json, eslint.config.js, .prettierrc
 ```
 
-- When the monorepo is scaffolded, move `Klasio-Data-Layer-Reference.md`, `klasio-development-plan.md` and this runbook from `klasio-prototype/docs/` into `klasio/docs/`. `INVENTORY.md` stays with the prototype.
+- When the monorepo is scaffolded, move `AllAces-Data-Layer-Reference.md`, `all-aces-development-plan.md` and this runbook from `klasio-prototype/docs/` into `klasio/docs/`. `INVENTORY.md` stays with the prototype.
 - Other repos: `klasio-prototype` (the behavioural spec, deployed as Vercel `klasio-prototype`) and `klasio-marketing` (Phase 17).
 - Git-ignore pattern: `.env*` followed by `!.env.example`.
 

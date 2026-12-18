@@ -3,9 +3,9 @@
 > **Status: aspirational — lands with Phase 1.** This directory is a placeholder for
 > the production backend. No migrations, RLS policies or RPCs have been written yet.
 > The app in the repo root is the **prototype** (localStorage-backed, no Supabase).
-> The authoritative design lives in [`docs/Klasio-Data-Layer-Reference.md`](../docs/Klasio-Data-Layer-Reference.md)
-> (v5), the phased build order in [`docs/klasio-development-plan.md`](../docs/klasio-development-plan.md),
-> and the account and infrastructure setup in [`docs/klasio-setup-runbook.md`](../docs/klasio-setup-runbook.md).
+> The authoritative design lives in [`docs/AllAces-Data-Layer-Reference.md`](../docs/AllAces-Data-Layer-Reference.md)
+> (v5), the phased build order in [`docs/all-aces-development-plan.md`](../docs/all-aces-development-plan.md),
+> and the account and infrastructure setup in [`docs/all-aces-setup-runbook.md`](../docs/all-aces-setup-runbook.md).
 > Where the prototype and the docs conflict, the docs win — known gaps are listed under
 > *Known prototype divergences* in the development plan.
 

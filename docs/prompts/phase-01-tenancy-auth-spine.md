@@ -11,11 +11,11 @@
 ## 1. Read first
 
 1. **`CLAUDE.md`** (this repo), all of it. §4, §9, §10, §11, §12 and §16 carry the rules this phase is mostly about.
-2. **The plan**, `../tutorSystem/docs/klasio-development-plan.md`:
+2. **The plan**, `../tutorSystem/docs/all-aces-development-plan.md`:
    - **Phase 1**, the whole section;
    - locked decisions #2, #13–#17, #20–#22, #24, #25, #30, #32, #33, #35, #38, #39, #59, #61, #64–#67, #69, #71 and #72–#78;
    - the Definition of done.
-3. **The reference**, `../tutorSystem/docs/Klasio-Data-Layer-Reference.md` (v5). Columns, constraints and policies come from here and are never invented:
+3. **The reference**, `../tutorSystem/docs/AllAces-Data-Layer-Reference.md` (v5). Columns, constraints and policies come from here and are never invented:
    - Conventions, the whole section.
    - Part I §1 Tenancy & identity: every table from `accounts` to `account_lockouts`, and the notes between them.
    - Part I §11 Platform & operations: `centre_settings`, `centre_privacy_settings`, `audit_log`, `plans`, `subscriptions`, `trial_offers`, `feature_flags`, `platform_settings`, `support_sessions`, `rate_limit_counters`.

@@ -2,7 +2,7 @@
 
 > **Read-only discovery report.** A complete map of every role, page, component, feature, action, data shape and dangling reference in the repo as it stands. Nothing here was changed. Where I inferred intent it is labelled **(inferred)**.
 >
-> **Verified against the code: September 2026.** This file is cited by `docs/klasio-development-plan.md` as the behavioural spec, so it has to stay true. Since the first pass the comms and timesheet stores were bumped, lesson plans gained persistence, the register was rebuilt on its own store, the Materials library landed, the three homework counts were unified, and a solo-tutor demo account was added — all folded in below. Re-verify the store-key table in §5 first when in doubt; it drifts fastest.
+> **Verified against the code: September 2026.** This file is cited by `docs/all-aces-development-plan.md` as the behavioural spec, so it has to stay true. Since the first pass the comms and timesheet stores were bumped, lesson plans gained persistence, the register was rebuilt on its own store, the Materials library landed, the three homework counts were unified, and a solo-tutor demo account was added — all folded in below. Re-verify the store-key table in §5 first when in doubt; it drifts fastest.
 
 ## How the app is built (orientation)
 
