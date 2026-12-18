@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <!--
-  Klasio — page not found.
+  All Aces — page not found.
   Standalone on purpose: no React, no Babel, no app scripts. It has to render at
   ANY address — Vercel serves this file for every path that doesn't exist — and
   instantly, not after the app's ~4s in-browser compile. So every URL in it is
-  absolute (/assets/…, /) and there is a text fallback if the logo can't load.
+  absolute (/assets/…, /). The logo mirrors BrandLogo (shared.jsx) by hand: the
+  ink spade mark plus the live "All Aces" wordmark in Newsreader 500.
   Colours and fonts mirror the app's DS tokens and brand accent (#43b190).
-  Brand strings use the prototype's klasio.io (renamed at the Phase 18 cutover).
+  The support address is an infra identifier and keeps the old domain until the
+  domain and mailboxes move (renamed at the Phase 18 cutover).
   Opened directly as /404.html it shows a preview strip; the owner console's
   Platform Controls → Public pages links here.
 -->
@@ -15,11 +17,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex" />
-  <title>Page not found · Klasio</title>
-  <link rel="icon" type="image/png" href="/assets/logo-icon.png" />
+  <title>Page not found · All Aces</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Newsreader:wght@500&display=swap" rel="stylesheet" />
   <style>
     :root {
       --accent: #43b190; --accent-dark: #2f8f72; --accent-light: #eaf7f2; --accent-border: #b8e3d4;
@@ -49,9 +53,9 @@
       flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 40px 16px;
       display: flex; flex-direction: column; justify-content: center;
     }
-    .brand { display: flex; justify-content: center; margin-bottom: 22px; text-decoration: none; }
-    .brand img { height: 34px; width: auto; display: block; }
-    .wordmark { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 28px; color: var(--text); letter-spacing: -0.5px; }
+    .brand { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 22px; text-decoration: none; }
+    .brand img { height: 34px; width: 32px; display: block; }
+    .wordmark { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1; color: var(--text); letter-spacing: -0.02em; white-space: nowrap; }
     .card {
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
       padding: 34px 30px 30px; text-align: center; box-shadow: 0 10px 34px rgba(17,24,39,0.07);
@@ -99,8 +103,9 @@
   </div>
 
   <main>
-    <a class="brand" href="/" aria-label="Klasio home">
-      <img src="/assets/logo.png" alt="Klasio" onerror="var s=document.createElement('span');s.className='wordmark';s.textContent='klasio';this.replaceWith(s);" />
+    <a class="brand" href="/" aria-label="All Aces home">
+      <img src="/assets/brand/all-aces-mark-ink.png" alt="" width="32" height="34" onerror="this.remove();" />
+      <span class="wordmark" aria-hidden="true">All Aces</span>
     </a>
 
     <div class="card">
@@ -109,7 +114,7 @@
       <p class="lead">The link may be out of date, or the page may have moved. If you typed the address, check it for typos.</p>
       <div class="path" id="path" hidden></div>
       <div class="actions">
-        <a class="btn primary" href="/">Go to Klasio</a>
+        <a class="btn primary" href="/">Go to All Aces</a>
         <button class="btn" id="back" type="button">Go back</button>
       </div>
     </div>
