@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Team (Roles & access)
+//  All Aces — Team (Roles & access)
 //
 //  Admin surface to view staff and grant/revoke staff roles. Net-new
 //  functionality: the Teachers page is a teaching roster (register/attendance)

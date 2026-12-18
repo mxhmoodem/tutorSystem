@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — Assessments, results and the ONE score selector   · decision #50
+//  All Aces — Assessments, results and the ONE score selector   · decision #50
 //  Exposed as window.klasioScores. Loaded after the mocks (assessments.mock.jsx)
 //  and teacherGrades.jsx; read by teacherMetrics, centreMetrics, studentData, the
 //  teacher Progress page, the class Progress tab, the admin student profile,

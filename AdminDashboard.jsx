@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Admin Dashboard  (Centre overview · triage layout)
+//  All Aces — Admin Dashboard  (Centre overview · triage layout)
 // ══════════════════════════════════════════════════════════════
 
 // Mock data (atRiskStudents, revenueData, recentActivity) lives in

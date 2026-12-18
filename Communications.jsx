@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Communications module
+//  All Aces — Communications module
 //
 //  Two primitives, one shared module:
 //   • Announcements — broadcast feed (one→many), scoped platform/centre/class,
@@ -1927,7 +1927,7 @@ const ConcernForm = ({ comms, prefill, extra, acknowledgeMessageId, onDone, onCa
             <b style={{ color: DS.text }}>Concern about {done.subjectName} raised.</b>{' '}
             {done.restricted
               ? (aboutOwner
-                  ? 'Because it is about the account owner, nobody inside Klasio will see it. Contact the local authority designated officer (LADO) directly — the contacts are below.'
+                  ? `Because it is about the account owner, nobody inside ${BRAND.name} will see it. Contact the local authority designated officer (LADO) directly — the contacts are below.`
                   : 'Because it is about a DSL, it goes to the account owner only — no DSL can see it, including the person it is about.')
               : `Your DSL${dslNames.length > 1 ? 's' : ''} (${dslNames.join(', ') || 'the centre admin'}) ${dslNames.length > 1 ? 'have' : 'has'} been notified.`}
             {' '}You can check its status under “Concerns I raised”.

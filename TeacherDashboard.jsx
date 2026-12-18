@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Teacher Dashboard  (triage layout: today-first)
+//  All Aces — Teacher Dashboard  (triage layout: today-first)
 // ══════════════════════════════════════════════════════════════
 
 // The hero reads the materialised sessions (attendance.jsx) for the teacher's

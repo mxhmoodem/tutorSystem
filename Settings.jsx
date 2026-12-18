@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Settings
+//  All Aces — Settings
 //  One tabbed Settings page per STAFF role. The first few tabs ("Account",
 //  "Notifications", "Appearance") are common to every staff role; the final
 //  tab is role-specific:
@@ -395,7 +395,7 @@ const AppearanceTab = ({ data, set, role, wide }) => {
     </SettingsSection>
   );
   const themeCard = (
-    <SettingsSection title="Theme" subtitle="Personalise how Klasio looks for you" icon="grid">
+    <SettingsSection title="Theme" subtitle={`Personalise how ${BRAND.name} looks for you`} icon="grid">
       <div style={{ display: 'flex', gap: 10, padding: '12px 0', borderBottom: `1px solid ${DS.border}` }}>
         <ThemeOpt id="light" label="☀ Light" />
         <ThemeOpt id="dark" label="🌙 Dark" />
@@ -502,7 +502,7 @@ const PlatformTab = ({ data, set, wide }) => {
   const billing = (
     <SettingsSection title="Billing & data" subtitle="Platform-wide policies" icon="invoice">
       <Field label="Billing contact email" style={{ padding: '10px 0 0' }}>
-        <Input type="email" value={p.billingEmail || (window.BRAND && window.BRAND.billingEmail) || ''} onChange={e => set('platform', 'billingEmail', e.target.value)} />
+        <Input type="email" value={p.billingEmail || BRAND.billingEmail || ''} onChange={e => set('platform', 'billingEmail', e.target.value)} />
       </Field>
       {/* Auto-suspend feeds the Revenue → Failed Payments dunning workflow: once
           an invoice is unpaid past the grace period, the "Suspend account" step
@@ -794,7 +794,7 @@ const CentreTab = ({ data, set, wide }) => {
         <Field label="Invoice due (days)">
           <Input type="number" value={c.invoiceDueDays ?? 14} onChange={e => set('centre', 'invoiceDueDays', +e.target.value)} />
         </Field>
-        <Field label="VAT on parent invoices (%)" hint="Output tax you charge families on tuition — separate from your Klasio subscription VAT (Plans & Billing).">
+        <Field label="VAT on parent invoices (%)" hint={`Output tax you charge families on tuition — separate from your ${BRAND.name} subscription VAT (Plans & Billing).`}>
           <Input type="number" value={c.taxRate ?? 0} onChange={e => set('centre', 'taxRate', +e.target.value)} />
         </Field>
       </SetGrid>
@@ -1148,7 +1148,7 @@ const StudentSettingsPage = () => {
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Notifications" subtitle="Shown in the bell at the top of the page — Klasio doesn't email pupils" icon="bell">
+      <SettingsSection title="Notifications" subtitle={`Shown in the bell at the top of the page — ${BRAND.name} doesn't email pupils`} icon="bell">
         {STU_NOTIF_TOPICS.map((t, i) => (
           <SettingRow key={t.key} title={t.title} desc={t.desc} checked={!!prefs[t.key]}
             onToggle={v => window.klasioStudentPrefs.set(st, t.key, v)} last={i === STU_NOTIF_TOPICS.length - 1} />
@@ -1381,7 +1381,7 @@ const BillingTab = () => {
 
   // Payment method = a READ-ONLY mirror of what Stripe holds (brand · last 4 ·
   // expiry, written by the webhook). Card details are entered and changed only in
-  // Stripe's Customer Portal — they never touch Klasio, which keeps us out of PCI
+  // Stripe's Customer Portal — they never touch our servers, which keeps us out of PCI
   // scope. The prototype can't open a portal, so the button is shown disabled.
   const pm = sub.paymentMethod || null;
   const pmExpiry = pm ? `${String(pm.expMonth).padStart(2, '0')}/${String(pm.expYear).slice(-2)}` : '';
@@ -1437,8 +1437,8 @@ const BillingTab = () => {
     } catch (e) {}
   };
   const downloadInvoice = h => downloadText(h.label.replace(/[^\w]+/g, '_') + '.txt',
-    `${(window.BRAND && window.BRAND.name) || 'Klasio'} subscription invoice\n${h.label}\nAmount: £${h.amount}\nDate: ${fmtDate(h.date)}\nStatus: ${h.status === 'paid' ? 'Paid' : 'Declined'}\n`);
-  const downloadAll = () => downloadText('tutoros-billing-history.csv',
+    `${BRAND.name} subscription invoice\n${h.label}\nAmount: £${h.amount}\nDate: ${fmtDate(h.date)}\nStatus: ${h.status === 'paid' ? 'Paid' : 'Declined'}\n`);
+  const downloadAll = () => downloadText(`${BRAND.slug}-billing-history.csv`,
     'Invoice,Amount,Date,Status\n' + history.map(h => `"${h.label}",£${h.amount},${fmtDate(h.date)},${h.status === 'paid' ? 'Paid' : 'Declined'}`).join('\n'), 'text/csv');
 
   // Free-trial strip — while the trial runs the account pays £0, so say so plainly
@@ -1554,7 +1554,7 @@ const BillingTab = () => {
             )}
             <Btn variant="secondary" icon="lock" disabled style={{ width: '100%', justifyContent: 'center' }}>{pm ? 'Manage payment method' : 'Add a payment method'}</Btn>
             <div style={{ fontSize: 11.5, color: DS.faint, marginTop: 10, lineHeight: 1.5 }}>
-              Opens Stripe's secure billing portal. Card details are entered there and never reach {(window.BRAND && window.BRAND.name) || 'Klasio'} — we only see the brand, last four digits and expiry. (Not connected in this prototype.)
+              Opens Stripe's secure billing portal. Card details are entered there and never reach {BRAND.name} — we only see the brand, last four digits and expiry. (Not connected in this prototype.)
             </div>
           </div>
         </Card>
@@ -1573,7 +1573,7 @@ const BillingTab = () => {
               </div>
             ) : (
               <div>
-                <div style={{ fontSize: 12.5, color: DS.muted, marginBottom: 12 }}>Have a promo or free-trial code from Klasio? Enter it to update your price.</div>
+                <div style={{ fontSize: 12.5, color: DS.muted, marginBottom: 12 }}>Have a promo or free-trial code from {BRAND.name}? Enter it to update your price.</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <Input value={codeInput} onChange={e => { setCodeInput(e.target.value.toUpperCase()); setCodeMsg(null); }} placeholder="Enter code" style={{ flex: 1 }} />
                   <Btn variant="primary" small icon="check" onClick={onApply}>Apply</Btn>
@@ -1586,7 +1586,7 @@ const BillingTab = () => {
       </div>
 
       {/* Billing details */}
-      <SettingsSection title="Billing details" subtitle="Shown on your Klasio subscription invoices" icon="book">
+      <SettingsSection title="Billing details" subtitle={`Shown on your ${BRAND.name} subscription invoices`} icon="book">
         <SetGrid>
           <Field label="Company / billing name">
             <Input value={b.company || ''} onChange={e => setB('company', e.target.value)} />
@@ -1594,7 +1594,7 @@ const BillingTab = () => {
           <Field label="Billing email">
             <Input type="email" value={b.email || ''} onChange={e => setB('email', e.target.value)} />
           </Field>
-          <Field label="Account VAT number" hint="Your business VAT number for Klasio's subscription invoices — separate from the VAT you charge families (Centre → Invoicing).">
+          <Field label="Account VAT number" hint={`Your business VAT number for your ${BRAND.name} subscription invoices — separate from the VAT you charge families (Centre → Invoicing).`}>
             <Input value={b.vat || ''} onChange={e => setB('vat', e.target.value)} />
           </Field>
         </SetGrid>

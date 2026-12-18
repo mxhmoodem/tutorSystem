@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Self-contained Homework module
+//  All Aces — Self-contained Homework module
 //  Renders TeacherHomework / StudentHomework based on user.role
 // ══════════════════════════════════════════════════════════════
 (() => {

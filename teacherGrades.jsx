@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Canonical grade model (single source of truth · F3)
+//  All Aces — Canonical grade model (single source of truth · F3)
 //
 //  ONE grade taxonomy for the whole teacher surface. A grade is always resolved
 //  from a (subject, level/year) pair against a centre-level scale config — no

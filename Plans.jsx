@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Plans & override codes (platform-wide)
+//  All Aces — Plans & override codes (platform-wide)
 // ══════════════════════════════════════════════════════════════
 //
 //  Single source of truth for the subscription PLAN CATALOGUE (centre AND solo

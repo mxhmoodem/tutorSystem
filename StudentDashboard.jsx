@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Student Dashboard (Overview · Progress · Sessions)
+//  All Aces — Student Dashboard (Overview · Progress · Sessions)
 // ══════════════════════════════════════════════════════════════
 
 // Identity, enrolments (subjects/teachers/predicted grades), rollup metrics, the
@@ -742,7 +742,7 @@ const StudentSessionsPage = ({ onNav }) => {
   const exportICS = () => {
     const pad = (n) => String(n).padStart(2, '0');
     const utc = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Klasio//Student Sessions//EN'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${BRAND.name}//Student Sessions//EN`];
     K.sessions.upcoming.filter(s => s.status !== 'cancelled').forEach(s => {
       lines.push('BEGIN:VEVENT',
         `UID:klasio-${s.id.replace('|', '-')}@klasio`,
@@ -756,7 +756,7 @@ const StudentSessionsPage = ({ onNav }) => {
     const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'klasio-sessions.ics';
+    a.href = url; a.download = `${BRAND.slug}-sessions.ics`;
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   };

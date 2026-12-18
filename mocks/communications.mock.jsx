@@ -68,7 +68,7 @@ const COMMS_ANNOUNCEMENTS = [
     authorId: 'u_marcus', authorName: 'Marcus Hale', authorRole: 'superadmin',
     audience: { centreIds: 'all', roles: ['admin'], classIds: [] },
     title: 'Scheduled maintenance — Sunday 02:00–04:00 BST',
-    body: 'Klasio will be briefly unavailable during a platform upgrade this Sunday. Please let your teachers know. Homework and reports already submitted are safe.',
+    body: `${BRAND.name} will be briefly unavailable during a platform upgrade this Sunday. Please let your teachers know. Homework and reports already submitted are safe.`,
     priority: 'important', pinned: true, requiresAck: false,
     createdAt: _ago(2 * DAY), expiresAt: null,
     reads: { u_lisa: _ago(2 * DAY - 30), u_daniel: _ago(2 * DAY - 90) }, acks: {},
@@ -89,7 +89,7 @@ const COMMS_ANNOUNCEMENTS = [
     id: 'an_bm_fees',
     scope: 'centre', centreId: 'bm', classId: null,
     authorId: 'u_lisa', authorName: 'Taqqy', authorRole: 'admin',
-    // §5: Klasio invoicing is ledger-only (payments are external), and payment/
+    // §5: invoicing is ledger-only (payments are external), and payment/
     // invoice lines never appear on the student surface — retargeted to staff only
     // and reworded to drop the "view and pay from the portal" capture language.
     audience: { centreIds: ['bm'], roles: ['admin', 'teacher'], classIds: [] },
@@ -357,7 +357,7 @@ const COMMS_MESSAGES = [
     body: "Oh that makes sense. My WhatsApp is 07700 900182 if it's easier to text?", attachments: [],
     createdAt: _ago(2 * DAY - 55), readBy: { u_aiden: _ago(2 * DAY - 55), u_david: _ago(2 * DAY - 58) } },
   { id: 'm_ad_6', threadId: 'th_aiden_david', senderId: 'u_david', senderName: 'David Park', senderRole: 'teacher',
-    body: "Let's keep everything here on Klasio, Aiden — that's our centre policy and it keeps us both safe. Happy to help with anything in this channel any time. 👍", attachments: [],
+    body: `Let's keep everything here on ${BRAND.name}, Aiden — that's our centre policy and it keeps us both safe. Happy to help with anything in this channel any time. 👍`, attachments: [],
     createdAt: _ago(2 * DAY - 60), readBy: { u_david: _ago(2 * DAY - 60), u_aiden: _ago(2 * DAY - 70) } },
   { id: 'm_ad_7', threadId: 'th_aiden_david', senderId: 'u_aiden', senderName: 'Aiden Foster', senderRole: 'student',
     body: 'Understood! Can we go over Q4 next session?', attachments: [],
@@ -491,7 +491,7 @@ const COMMS_CONCERNS = [
   { id: 'cn_sophia', centreId: 'bm', subjectType: 'student', studentId: 's3', subjectName: 'Sophia Patel',
     category: 'Wellbeing or emotional', severity: 'low', source: 'flag_escalation', threadId: 'th_sophia_sarah',
     raisedBy: 'u_sarah', at: _ago(2 * DAY), status: 'monitoring', restricted: false,
-    summary: 'Disclosed exam stress in a message and asked to move the conversation to Instagram. I declined and kept it on Klasio.',
+    summary: `Disclosed exam stress in a message and asked to move the conversation to Instagram. I declined and kept it on ${BRAND.name}.`,
     notes: [
       { id: 'cnn_s1', by: 'u_lisa', at: _ago(2 * DAY - 90), status: null, text: 'Spoke to Sophia after her 4pm lesson. Stress about mocks; no other concerns raised. Mum called and aware.' },
       { id: 'cnn_s2', by: 'u_lisa', at: _ago(1 * DAY), status: 'monitoring', text: 'Wellbeing check-ins weekly with Heebz A until mocks finish. Review 30 June.' },
@@ -499,7 +499,7 @@ const COMMS_CONCERNS = [
   { id: 'cn_aiden', centreId: 'bm', subjectType: 'student', studentId: null, subjectName: 'Aiden Foster',
     category: 'Online safety', severity: 'low', source: 'flag_escalation', threadId: 'th_aiden_david',
     raisedBy: 'u_david', at: _ago(1 * DAY), status: 'open', restricted: false,
-    summary: 'Aiden sent me his personal mobile number and asked me to text him instead. I declined and reminded him we only message on Klasio.',
+    summary: `Aiden sent me his personal mobile number and asked me to text him instead. I declined and reminded him we only message on ${BRAND.name}.`,
     notes: [] },
   { id: 'cn_emma', centreId: 'bm', subjectType: 'student', studentId: 's1', subjectName: 'Emma Thompson',
     category: 'Change in behaviour', severity: 'medium', source: 'staff_concern', threadId: null,

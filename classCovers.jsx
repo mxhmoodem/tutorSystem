@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Class covers (the background of class cards and banners)
+//  All Aces — Class covers (the background of class cards and banners)
 // ══════════════════════════════════════════════════════════════
 //
 // A class's background is one of 48 presets (8 colours × 6 patterns) plus an
@@ -499,7 +499,7 @@ const coverStyleVars = (cover, variant, theme = 'light') => {
 };
 
 // ── Stylesheet for the picker and preview boxes ─────────────────────────────────
-// The kit's CSS Modules, with every token fallback replaced by the Klasio DS token.
+// The kit's CSS Modules, with every token fallback replaced by the app's DS token.
 // Built from DS at render so the admin-settable accent applies live. Native radio
 // inputs stay in the DOM (visually hidden) so the picker is keyboard-operable.
 const coverCss = () => `

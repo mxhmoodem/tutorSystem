@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Onboarding (centre setup · invites · provisioning · claim)
+//  All Aces — Onboarding (centre setup · invites · provisioning · claim)
 // ══════════════════════════════════════════════════════════════
 //
 //  Extends the existing admin flows additively. Accounts live in the shared
@@ -784,7 +784,7 @@ const BulkImportPage = () => {
       {/* Format help */}
       <Card title="CSV format" subtitle="Comma-separated, UTF-8, with a header row" icon="file" accent={DS.accent}
         actions={[
-          <Btn key="tpl" variant="secondary" small icon="download" onClick={() => downloadText('tutoros-students-template.csv', CSV_TEMPLATE)}>Template</Btn>,
+          <Btn key="tpl" variant="secondary" small icon="download" onClick={() => downloadText(`${BRAND.slug}-students-template.csv`, CSV_TEMPLATE)}>Template</Btn>,
           <Btn key="smp" variant="ghost" small icon="clip" onClick={() => setText(CSV_SAMPLE)}>Load sample</Btn>,
         ]}
         style={{ marginBottom: 18 }}>
@@ -1429,7 +1429,7 @@ const SetupShell = ({ icon = 'graduation', accent = DS.accent, title, subtitle, 
         <div style={{ padding: '22px 26px' }}>{children}</div>
         {footer && <div style={{ padding: '16px 26px', borderTop: `1px solid ${DS.border}`, background: DS.surface }}>{footer}</div>}
       </div>
-      <div style={{ textAlign: 'center', marginTop: 16, fontSize: 11.5, color: DS.faint }}>Secured by Klasio · UK DPA 2018 compliant</div>
+      <div style={{ textAlign: 'center', marginTop: 16, fontSize: 11.5, color: DS.faint }}>Secured by {BRAND.name} · UK DPA 2018 compliant</div>
     </div>
   </div>
 );
@@ -1620,7 +1620,7 @@ const ClaimPage = ({ identifier, onExit }) => {
   if (!teacher && !student) {
     return (
       <SetupShell icon="alert" accent={DS.danger} title="Link not found" subtitle="This claim link is invalid or has been revoked."
-        footer={<Btn variant="secondary" style={{ width: '100%', justifyContent: 'center' }} onClick={onExit}>Back to Klasio</Btn>}>
+        footer={<Btn variant="secondary" style={{ width: '100%', justifyContent: 'center' }} onClick={onExit}>Back to {BRAND.name}</Btn>}>
         <div style={{ fontSize: 13.5, color: DS.sub, lineHeight: 1.6 }}>Ask your centre admin to resend your invite, or check you opened the most recent link.</div>
       </SetupShell>
     );

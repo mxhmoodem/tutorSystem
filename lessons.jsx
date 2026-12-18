@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — Lessons (reusable content) + planned lessons (deliveries) · #47
+//  All Aces — Lessons (reusable content) + planned lessons (deliveries) · #47
 //  Exposed as window.klasioLessons + window.useLessons. Loaded after the mocks
 //  (mocks/lessonPlanner.mock.jsx → LESSON_SEED) and before TeacherPages.jsx.
 //

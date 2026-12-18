@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — public pages: status page, maintenance screen, and where to preview
+//  All Aces — public pages: status page, maintenance screen, and where to preview
 // ──────────────────────────────────────────────────────────────────────────────
 //  The pages people see outside the app, or instead of it:
 //    • StatusPage        — ?view=status. A PREVIEW of the public status page. In

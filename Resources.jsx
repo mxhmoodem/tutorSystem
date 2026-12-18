@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — Resources (Materials library) + attachment mechanism
+//  All Aces — Resources (Materials library) + attachment mechanism
 //
 //  ONE library. The teacher page and the admin lens are the SAME component
 //  (ResourcesPage) behind one page id (`resources`). Segments (All / Mine / Shared

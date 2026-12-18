@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Centre-metrics selector layer (single source of truth)
+//  All Aces — Centre-metrics selector layer (single source of truth)
 //
 //  Every centre rollup the admin/owner surface shows is DERIVED here from the
 //  seed stores — no screen may hardcode a student / enrolment / seat / at-risk /

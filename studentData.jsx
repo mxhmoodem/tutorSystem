@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — Student single sources of truth (Sections 1–7)
+//  All Aces — Student single sources of truth (Sections 1–7)
 //  Exposed as window.klasioStudent. Loaded after the mocks + teacherGrades.jsx
 //  (needs window.klasioGrades) and BEFORE StudentDashboard.jsx / Reports.jsx /
 //  Settings.jsx read it. Every student screen reads identity, enrolments, grades,

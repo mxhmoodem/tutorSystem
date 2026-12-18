@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Class change requests (teacher → admin)   · decision #46
+//  All Aces — Class change requests (teacher → admin)   · decision #46
 //
 //  The admin owns the timetable and enrolment (D6), so a teacher never edits a
 //  class. This is how they ASK: a request lands in an admin queue on the Classes

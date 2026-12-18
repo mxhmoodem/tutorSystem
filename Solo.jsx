@@ -1071,7 +1071,7 @@ const SoloSafeguarding = () => {
             {m.escalation.map((x, i) => (
               <KV key={x.label} k={x.label} last={i === m.escalation.length - 1}>{x.value}<div><a href={`tel:${x.phone.replace(/\s/g, '')}`} style={{ color: DS.accent, textDecoration: 'none' }}>{x.phone}</a></div></KV>
             ))}
-            <Muted style={{ marginTop: 12 }}>Klasio keeps your record. It doesn't review it and it can't escalate for you — that decision and that call are yours.</Muted>
+            <Muted style={{ marginTop: 12 }}>{BRAND.name} keeps your record. It doesn't review it and it can't escalate for you — that decision and that call are yours.</Muted>
           </Pad>
         </Card>
       </Cols>

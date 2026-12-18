@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Extra Teacher Pages
+//  All Aces — Extra Teacher Pages
 // ══════════════════════════════════════════════════════════════
 
 // Mock data (teacherClasses, teacherAllClasses, DEFAULT_TRACKERS) lives in

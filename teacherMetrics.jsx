@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Teacher-metrics selector layer (single source of truth · F2)
+//  All Aces — Teacher-metrics selector layer (single source of truth · F2)
 //
 //  The teacher-tier sibling of centreMetrics.jsx. Every teacher screen reads its
 //  counts from here — no screen recomputes its own students/classes/at-risk. The

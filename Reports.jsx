@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Student Reports & Feedback system
+//  All Aces — Student Reports & Feedback system
 //  Replaces the previous AI-feedback feature. Manual, professional
 //  progress reports authored by teachers, read & acknowledged by
 //  students, configured by admins. Backed by a shared localStorage

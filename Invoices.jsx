@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Invoices module (admin)
+//  All Aces — Invoices module (admin)
 //
 //  A LEDGER + workflow layer over payments that happen elsewhere (bank
 //  transfer, card machine, cash). No money flows through the system.

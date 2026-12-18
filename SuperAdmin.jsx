@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Platform Owner (Superadmin) console
+//  All Aces — Platform Owner (Superadmin) console
 //  Entity model:  Account (billing tenant) → Centres → Users
 // ══════════════════════════════════════════════════════════════
 //
@@ -1025,7 +1025,7 @@ const SuperAdminDashboard = () => {
       ['Total users', SAMetrics.totalUsers(), 'as at export'],
       ['Open incidents', openIncidents, 'as at export'],
     ];
-    saDownloadCSV(`klasio-board-pack-${range}.csv`, rows);
+    saDownloadCSV(`${BRAND.slug}-board-pack-${range}.csv`, rows);
     saAudit({ action: `Exported board pack (${rangeMeta.label})`, type: 'export', target: 'Platform overview' });
     setFlash('Board pack exported (CSV)');
   };
@@ -1203,7 +1203,7 @@ const SA_STATUS_META = {
   operational:    { label: 'Operational',          headline: 'All systems operational',             tone: 'success' },
   degraded:       { label: 'Degraded performance', headline: 'Some systems are running slowly',     tone: 'warning' },
   partial_outage: { label: 'Partial outage',       headline: 'Some systems are partly unavailable', tone: 'warning' },
-  major_outage:   { label: 'Major outage',         headline: 'Klasio is having a major outage',     tone: 'danger' },
+  major_outage:   { label: 'Major outage',         headline: `${BRAND.name} is having a major outage`, tone: 'danger' },
 };
 const saWorstStatus = (list) => list.reduce((w, st) => (SA_STATUS_ORDER.indexOf(st) > SA_STATUS_ORDER.indexOf(w) ? st : w), 'operational');
 const SAHealth = {
@@ -1326,7 +1326,7 @@ const SACentresPage = () => {
             // Tenant-scoped, PII-aware export (no student names — counts only).
             const rows = [['Account', 'Owner', 'Plan', 'Centres', 'MRR', 'Status', 'Country']];
             accounts.forEach(a => rows.push([a.name, a.owner, SAMetrics.planName(a.planId), a.centres.length, mrrOf(a), a.status, a.country]));
-            saDownloadCSV('klasio-accounts.csv', rows);
+            saDownloadCSV(`${BRAND.slug}-accounts.csv`, rows);
             saAudit({ action: `Exported accounts CSV (${accounts.length} accounts)`, type: 'export', target: 'Accounts' });
             setFlash('Accounts exported (CSV)');
           }}>Export CSV</Btn>,
@@ -1792,7 +1792,7 @@ const SAUsersPage = () => {
           <Btn key="exp" variant="secondary" icon="download" small onClick={() => {
             const rows = [['Name', 'Email', 'Role', 'Account', 'Centre', 'Status', 'MFA', 'Last seen', 'Joined']];
             filtered.forEach(u => rows.push([u.name, u.email, u.role, u.account, u.centre, u.status, u.mfa ? 'on' : 'off', u.lastSeen, u.joined]));
-            saDownloadCSV('klasio-users.csv', rows);
+            saDownloadCSV(`${BRAND.slug}-users.csv`, rows);
             saAudit({ action: `Exported users CSV (${filtered.length} rows)`, type: 'export', target: 'Users' });
             setFlash('Users exported');
           }}>Export</Btn>,
@@ -1975,7 +1975,7 @@ const SARevenuePage = () => {
         title="Revenue & Subscriptions"
         subtitle="Monetisation across all accounts"
         actions={[
-          <Btn key="exp" variant="secondary" icon="download" small onClick={() => { const rows = [['Plan', 'Accounts', 'MRR']]; dist.forEach(d => rows.push([d.name, d.accounts, d.mrr])); saDownloadCSV('klasio-revenue.csv', rows); setFlash('Revenue exported'); }}>Export</Btn>,
+          <Btn key="exp" variant="secondary" icon="download" small onClick={() => { const rows = [['Plan', 'Accounts', 'MRR']]; dist.forEach(d => rows.push([d.name, d.accounts, d.mrr])); saDownloadCSV(`${BRAND.slug}-revenue.csv`, rows); setFlash('Revenue exported'); }}>Export</Btn>,
           <Btn key="plan" variant="primary" icon="invoice" small onClick={() => window.__navigate && window.__navigate('superadmin', 'controls')}>Manage Plans</Btn>,
         ]}
       />
@@ -2522,7 +2522,7 @@ const SASecurityPage = () => {
         actions={[<Btn key="exp" variant="secondary" icon="download" small onClick={() => {
           const rows = [['Time', 'Actor', 'Action', 'Type', 'Target', 'IP']];
           audit.forEach(a => rows.push([a.ts, a.actor, a.action, a.type, a.target, a.ip]));
-          saDownloadCSV('klasio-audit-log.csv', rows);
+          saDownloadCSV(`${BRAND.slug}-audit-log.csv`, rows);
           saAudit({ action: `Exported audit log (${audit.length} rows)`, type: 'export', target: 'Audit log' });   // exporting is itself audited
           setFlash('Audit log exported');
         }}>Export Audit Log</Btn>]}
@@ -2900,12 +2900,12 @@ const SA_MODE_COPY = {
   maintenance: {
     title: 'Turn on maintenance mode?', ok: 'Turn on maintenance', icon: 'zap',
     body: 'Every centre loses the app: admins, teachers and students get the maintenance screen until you turn it off. You keep full access. Use it for minutes, for work that cannot run online.',
-    notice: 'Klasio is down for planned maintenance and will be back shortly.',
+    notice: `${BRAND.name} is down for planned maintenance and will be back shortly.`,
   },
   readonly: {
     title: 'Turn on read-only mode?', ok: 'Turn on read-only', icon: 'lock',
     body: 'The app keeps working, but frozen: people can open and read everything and every change is refused behind a banner. Raising a safeguarding concern is never blocked.',
-    notice: 'Klasio is read-only while we look into an issue. You can see everything; saving changes will be back soon.',
+    notice: `${BRAND.name} is read-only while we look into an issue. You can see everything; saving changes will be back soon.`,
   },
 };
 const SAModeModal = ({ mode, onClose, onConfirm }) => {

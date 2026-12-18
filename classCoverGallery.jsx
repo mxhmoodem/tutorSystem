@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Class cover gallery (development only)
+//  All Aces — Class cover gallery (development only)
 // ══════════════════════════════════════════════════════════════
 //
 // Internal curation tool from the class-covers kit: every preset in both formats, so

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Mock data — Klasio Platform Owner (Superadmin) console
+//  Mock data — All Aces Platform Owner (Superadmin) console
 //  Loaded as a global script before SuperAdmin.jsx (see index.html).
 // ══════════════════════════════════════════════════════════════
 //
@@ -182,11 +182,11 @@ const SA_SERVICES = [
 // What the public status page lists — named for what centres USE, not what we run.
 // Each component's status is the worst of the services that roll up into it.
 const SA_PUBLIC_COMPONENTS = [
-  { id: 'app',     name: 'Klasio app',               desc: 'Dashboards, registers, homework, reports and messages' },
+  { id: 'app',     name: `${BRAND.name} app`,         desc: 'Dashboards, registers, homework, reports and messages' },
   { id: 'signin',  name: 'Sign-in',                  desc: 'Staff and student sign-in' },
   { id: 'email',   name: 'Email notifications',      desc: 'Invitations, reminders, invoices and reports sent by email' },
   { id: 'files',   name: 'File uploads & downloads', desc: 'Homework submissions, resources and attachments' },
-  { id: 'billing', name: 'Billing & payments',       desc: 'Klasio subscriptions and card payments' },
+  { id: 'billing', name: 'Billing & payments',       desc: `${BRAND.name} subscriptions and card payments` },
 ];
 // Queues the owner can actually act on — the tables Postgres owns (decision #14).
 const SA_QUEUES = [
