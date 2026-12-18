@@ -11,7 +11,7 @@
 // Prototype copy, built from class-covers-kit/class-covers-kit/packages/shared/src/class-covers/icons.generated.ts.
 // A plain script (not text/babel), so the ~100 KB of path data skips in-browser Babel.
 
-window.KLASIO_COVER_ICON_ENTRIES = [
+window.ALL_ACES_COVER_ICON_ENTRIES = [
   { kind: "glyph", id: "integral", label: "Integral", tags: ["calculus","integration","maths"], families: ["maths"], char: "∫" },
   { kind: "glyph", id: "capital-sigma", label: "Sigma", tags: ["sum","series","further maths"], families: ["maths"], char: "Σ" },
   { kind: "glyph", id: "lowercase-pi", label: "Pi", tags: ["circle","geometry","maths"], families: ["maths"], char: "π" },

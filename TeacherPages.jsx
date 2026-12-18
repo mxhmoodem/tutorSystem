@@ -4,7 +4,7 @@
 
 // Mock data (teacherClasses, teacherAllClasses, DEFAULT_TRACKERS) lives in
 // mocks/teacherPages.mock.jsx, loaded before this file in index.html. Homework
-// figures come from the homework store via window.klasioHomework — never a seed
+// figures come from the homework store via window.allAcesHomework — never a seed
 // list. The Reports page is provided by Reports.jsx (window.TeacherReports).
 
 // ─── Classes Page ───────────────────────────────────────────────────────────────
@@ -103,11 +103,11 @@ const TeacherClassesPage = () => {
       // while it can still be taken (open or in the late backfill window).
       const registerDue = mine.filter(s => (s.derived.state === 'open_live' && now >= s.starts_at) || s.derived.state === 'awaiting').length;
       const rate = window.attendanceRate && reg ? window.attendanceRate(mine, rosterOf, reg) : { pct: null };
-      const toMark = window.klasioHomework ? window.klasioHomework.getHomeworkCounts({ teacherId: me.id, classLabel: c.group }).toMark : 0;
+      const toMark = window.allAcesHomework ? window.allAcesHomework.getHomeworkCounts({ teacherId: me.id, classLabel: c.group }).toMark : 0;
       return {
         id: c.id, name: c.name, group: c.group, room: c.room, students: c.students || 0,
         color: subjectColor(c.name), nextLabel: tcNextLabel(next, now), nextAt: next ? next.starts_at : Infinity,
-        avgScore: window.klasioScores ? window.klasioScores.classAttainment(c.id).avg : null,
+        avgScore: window.allAcesScores ? window.allAcesScores.classAttainment(c.id).avg : null,
         attendance: rate.pct, toMark, registerDue,
       };
     }).sort((a, b) => a.nextAt - b.nextAt);
@@ -293,9 +293,9 @@ const ClassDetailShell = ({
   chips = [], title, subtitle, bannerRight = null, preBanner = null,
   tabs, activeTab, onTab, children,
 }) => {
-  // `cover` is the class's resolved background (klasioCovers.classCover — callers
+  // `cover` is the class's resolved background (allAcesCovers.classCover — callers
   // resolve it from the class record; this shell never reads stored fields).
-  const bg = cover || window.klasioCovers.resolveCover(null, { subjectName: title || '', seed: title || '' });
+  const bg = cover || window.allAcesCovers.resolveCover(null, { subjectName: title || '', seed: title || '' });
   // Every class workspace (teacher, admin, student) renders through this shell, so
   // it's also the one place that declares the class → tab nesting to the header
   // breadcrumb: "… › My Classes › Year 10 Maths › Roster".
@@ -492,7 +492,7 @@ const ClassStudentsTab = ({ cls, color, goProfile, students = [] }) => {
   // The sparkline is the pupil's real results in this class (decision #50).
   const sparkFor = (name) => {
     const s = students.find(st => studentName(st) === name);
-    return s && window.klasioScores ? window.klasioScores.attainmentSeries(s.id, { classId: cls.id }).map(e => e.pct) : [];
+    return s && window.allAcesScores ? window.allAcesScores.attainmentSeries(s.id, { classId: cls.id }).map(e => e.pct) : [];
   };
   const list = cls.studentList.filter(n => n.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -533,8 +533,8 @@ const ClassStudentsTab = ({ cls, color, goProfile, students = [] }) => {
 const ClassHomeworkTab = ({ cls, color, classHw }) => {
   const hwStatusVariant = { open:'default', marking:'warning', complete:'success' };
   // Every figure here comes from the one homework selector.
-  const counts = window.klasioHomework
-    ? window.klasioHomework.getHomeworkCounts({ classLabel: cls.group })
+  const counts = window.allAcesHomework
+    ? window.allAcesHomework.getHomeworkCounts({ classLabel: cls.group })
     : { active:0, toMark:0, submissionRate:0, total:0 };
   const active = counts.active;
   const toMark = counts.toMark;
@@ -577,7 +577,7 @@ const ClassHomeworkTab = ({ cls, color, classHw }) => {
 // This class's planned lessons (deliveries keyed by class id — decision #47). The
 // lesson content is shared; notes and reflections are this class's own.
 const ClassPlannerTab = ({ cls, color }) => {
-  const L = window.useLessons ? window.useLessons() : window.klasioLessons;
+  const L = window.useLessons ? window.useLessons() : window.allAcesLessons;
   const plans = L ? L.deliveriesForClass(cls.id) : [];
   const todayISO = window.attIso && window.getNow ? window.attIso(new Date(window.getNow())) : new Date().toISOString().slice(0, 10);
   const openPlan = (date, mode) => window.__openLessonPlanner && window.__openLessonPlanner(cls.id, date, mode);
@@ -668,26 +668,26 @@ const ClassAttendanceTab = ({ cls, color }) => {
 // ── Progress (class tab + teacher page) ─────────────────────────────────────────
 // Decision #50. Two series, never blended: ATTAINMENT = assessment results (what the
 // centre is judged on) and HOMEWORK = the average of marked homework (effort and
-// consistency). Everything reads window.klasioScores — there is no stored score, and
+// consistency). Everything reads window.allAcesScores — there is no stored score, and
 // no position-in-list arithmetic. A grade is only an INDICATIVE bucket from
-// klasioGrades on the class's own scale. Analytics is not a separate tab: it is this
+// allAcesGrades on the class's own scale. Analytics is not a separate tab: it is this
 // lens on the class (decision #49).
 const PG_FMT_DATE = (iso) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return iso; } };
 const pgMean = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
-const pgLevelFor = (className, year) => /A-?level/i.test(className || '') ? 'A-Level' : /KS3/i.test(className || '') ? 'KS3' : (window.klasioGrades ? window.klasioGrades.levelForYear(year) : 'GCSE');
+const pgLevelFor = (className, year) => /A-?level/i.test(className || '') ? 'A-Level' : /KS3/i.test(className || '') ? 'KS3' : (window.allAcesGrades ? window.allAcesGrades.levelForYear(year) : 'GCSE');
 
 // One row per pupil: attainment avg / latest / trend, homework avg, indicative grade.
 // Scoped to one class (classId) or to a set of classes (classIds — "all my classes"),
 // so a teacher never sees a pupil's results from subjects they don't teach.
 const pgRowsFor = (students, classId, level, classIds) => students.map(s => {
   const scope = classId ? { classId } : classIds ? { classIds } : {};
-  const S = window.klasioScores ? window.klasioScores.getStudentScoreSeries(s.id, scope) : { attainment: [], homework: [], attainmentAvg: null, homeworkAvg: null, latest: null, trend: null };
+  const S = window.allAcesScores ? window.allAcesScores.getStudentScoreSeries(s.id, scope) : { attainment: [], homework: [], attainmentAvg: null, homeworkAvg: null, latest: null, trend: null };
   const lvl = level || pgLevelFor('', s.year);
   return {
     id: s.id, name: studentName(s), year: s.year, student: s,
     attainment: S.attainmentAvg, latest: S.latest, trend: S.trend, spark: S.attainment.map(e => e.pct),
     homework: S.homeworkAvg, results: S.attainment.length,
-    grade: S.attainmentAvg != null && window.klasioGrades ? window.klasioGrades.pctToGrade(S.attainmentAvg, { level: lvl }) : null,
+    grade: S.attainmentAvg != null && window.allAcesGrades ? window.allAcesGrades.pctToGrade(S.attainmentAvg, { level: lvl }) : null,
   };
 });
 
@@ -740,7 +740,7 @@ const ProgressStudentTable = ({ rows, color, onOpen, title = 'Students' }) => {
 
 // Distribution of pupils' attainment across the class's own grade scale.
 const ProgressGradeDistribution = ({ rows, level }) => {
-  const G = window.klasioGrades;
+  const G = window.allAcesGrades;
   if (!G) return null;
   const dist = G.emptyDistribution({ level });
   const graded = rows.filter(r => r.attainment != null);
@@ -771,7 +771,7 @@ const ProgressGradeDistribution = ({ rows, level }) => {
 
 // ── Assessments for one class — create, enter marks, publish ───────────────────
 const ClassAssessmentsPanel = ({ cls, students, color }) => {
-  const KS = window.useAssessments ? window.useAssessments() : window.klasioScores;
+  const KS = window.useAssessments ? window.useAssessments() : window.allAcesScores;
   const me = window.teacherMetrics ? window.teacherMetrics.getPrincipal() : { id: 't1' };
   const list = KS ? KS.classAssessments(cls.id).slice().reverse() : [];
   const today = window.attIso && window.getNow ? window.attIso(new Date(window.getNow())) : new Date().toISOString().slice(0, 10);
@@ -869,8 +869,8 @@ const ClassAssessmentsPanel = ({ cls, students, color }) => {
 // result's indicative grade is at or above the target.
 const ClassTargetsPanel = ({ cls, students, rows, level }) => {
   if (window.useAssessments) window.useAssessments();   // re-render on target writes
-  const T = window.klasioTargets;
-  const G = window.klasioGrades;
+  const T = window.allAcesTargets;
+  const G = window.allAcesGrades;
   const me = window.teacherMetrics ? window.teacherMetrics.getPrincipal() : { id: 't1' };
   const map = T ? T.forClass(cls.id) : {};
   const grades = G ? G.gradesFor({ level }) : [];
@@ -953,7 +953,7 @@ const ClassProgressTab = ({ cls, color, classHw, students, goProfile }) => {
   if (window.useAssessments) window.useAssessments();   // re-render on marks / publish
   const level = pgLevelFor(cls.name, (students[0] || {}).year);
   const rows = pgRowsFor(students, cls.id, level);
-  const att = window.klasioScores ? window.klasioScores.classAttainment(cls.id) : { series: [], avg: null };
+  const att = window.allAcesScores ? window.allAcesScores.classAttainment(cls.id) : { series: [], avg: null };
   const hwAvg = pgMean(rows.map(r => r.homework).filter(n => n != null));
   const hwLabels = classHw.map(h => h.title.split(':')[0].slice(0, 12));
   const hwRates = classHw.map(h => h.total ? Math.round(h.submitted / h.total * 100) : 0);
@@ -1007,7 +1007,7 @@ const TeacherProgressPage = () => {
     : store.students.filter(s => (s.classIds || []).some(id => myIds.includes(id)));
   const level = cls ? pgLevelFor(cls.name, (students[0] || {}).year) : null;
   const rows = pgRowsFor(students, cls ? cls.id : null, level, cls ? null : myIds);
-  const att = cls && window.klasioScores ? window.klasioScores.classAttainment(cls.id) : null;
+  const att = cls && window.allAcesScores ? window.allAcesScores.classAttainment(cls.id) : null;
   const attAvg = pgMean(rows.map(r => r.attainment).filter(n => n != null));
   const hwAvg = pgMean(rows.map(r => r.homework).filter(n => n != null));
   const slipping = rows.filter(r => r.trend === 'down');
@@ -1188,7 +1188,7 @@ const TeacherClassDetailPage = () => {
     color: e.color || subjectColor(sc.name),
     nextSession: e.nextSession || `${sc.day} ${startTimeOf(sc.time)}`,
     // Attainment is this class's assessment results (decision #50), never a mock figure.
-    avgScore:   (window.klasioScores && window.klasioScores.classAttainment(sc.id).avg),
+    avgScore:   (window.allAcesScores && window.allAcesScores.classAttainment(sc.id).avg),
     attendance: e.attendance != null ? e.attendance : 0,
     hwPending:  e.hwPending  != null ? e.hwPending  : 0,
     studentList: (() => {
@@ -1232,7 +1232,7 @@ const TeacherClassDetailPage = () => {
 
   // Homework set for this group — read from the homework store through the shared
   // selector, so this tab, the Homework page and the bell badge cannot disagree.
-  const classHw = window.klasioHomework ? window.klasioHomework.listClassHomework(cls.group) : [];
+  const classHw = window.allAcesHomework ? window.allAcesHomework.listClassHomework(cls.group) : [];
   // Enrolled pupils as records (ids), for anything keyed by student — results, profile.
   const rosterStudents = store.students.filter(s => Array.isArray(s.classIds) && s.classIds.includes(cls.id));
 
@@ -1245,8 +1245,8 @@ const TeacherClassDetailPage = () => {
 
   // The class's background through the one read path (classCovers.jsx). Only the
   // class's own teacher may change it here (an admin can, from the admin class page).
-  const background = window.klasioCovers.classCover(sc, store.subjects);
-  const canChangeBackground = window.klasioCovers.canChangeBackground({ role: 'teacher', name: principalName }, sc);
+  const background = window.allAcesCovers.classCover(sc, store.subjects);
+  const canChangeBackground = window.allAcesCovers.canChangeBackground({ role: 'teacher', name: principalName }, sc);
   const bannerSubtitle = `${cls.group} · ${cls.day} ${cls.time} · ${cls.room}`;
   const postAnnouncement = (text) => { const next = [{ id:Date.now(), author:principalName, at:Date.now(), text }, ...stream]; setStream(next); classLS.setStream(id, next); };
   const deleteAnnouncement = (pid) => { const next = stream.filter(p => p.id !== pid); setStream(next); classLS.setStream(id, next); };
@@ -1269,7 +1269,7 @@ const TeacherClassDetailPage = () => {
       {activeTab === 'settings'   && <ClassSettingsTab cls={cls} color={color} subject={subject} level={level} background={background} canChangeBackground={canChangeBackground} onChangeBackground={() => setBackgroundOpen(true)} />}
       {canChangeBackground && (
         <ClassBackgroundDialog open={backgroundOpen} onClose={() => setBackgroundOpen(false)}
-          cover={background} classId={sc.id} subjectName={window.klasioCovers.coverSubjectName(sc, store.subjects)}
+          cover={background} classId={sc.id} subjectName={window.allAcesCovers.coverSubjectName(sc, store.subjects)}
           title={cls.name} subtitle={bannerSubtitle}
           onSave={sel => store.setClassBackground(sc.id, sel, { role: 'teacher', name: principalName })} />
       )}
@@ -1973,7 +1973,7 @@ const TeacherAttendancePage = () => {
 // Teachers still start from "what am I teaching Tuesday" (class + date), then
 // either start a lesson from scratch or reuse one from their library. Edit the
 // lesson once and every delivery gets it; a delivery that must diverge forks its
-// own copy. Store + rules: lessons.jsx (window.klasioLessons).
+// own copy. Store + rules: lessons.jsx (window.allAcesLessons).
 const lpToday = () => (window.attIso && window.getNow ? window.attIso(new Date(window.getNow())) : new Date().toISOString().slice(0, 10));
 const lpFmtLong = (iso) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso; } };
 const lpFmtShort = (iso) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return iso; } };
@@ -1985,7 +1985,7 @@ const lpClassColor = (cls) => (cls ? subjectColor(cls.name) : DS.accent);
 // The lesson's content — read view with an Edit toggle; edits save to the ONE
 // lesson every delivery points at.
 const LessonContentForm = ({ lesson, canEdit, startEditing, sharedCount = 0, onFork }) => {
-  const L = window.klasioLessons;
+  const L = window.allAcesLessons;
   const [editing, setEditing] = React.useState(!!startEditing);
   const [draft, setDraft] = React.useState(() => ({ ...LP_BLANK, ...lesson }));
   const [savedFlash, setSavedFlash] = React.useState(false);
@@ -2049,7 +2049,7 @@ const LessonContentForm = ({ lesson, canEdit, startEditing, sharedCount = 0, onF
 // Pick a lesson from the teacher's library (search by title / topic).
 const LessonLibraryPicker = ({ lessons, onPick, today }) => {
   const [q, setQ] = React.useState('');
-  const L = window.klasioLessons;
+  const L = window.allAcesLessons;
   const shown = lessons.filter(l => !q.trim() || `${l.title} ${l.topic}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
@@ -2076,7 +2076,7 @@ const LessonLibraryPicker = ({ lessons, onPick, today }) => {
 
 // Other deliveries of a lesson — its history across groups, reflections included.
 const LessonDeliveriesList = ({ lessonId, exceptId, classes, onOpen, today }) => {
-  const L = window.klasioLessons;
+  const L = window.allAcesLessons;
   const ds = L.deliveriesForLesson(lessonId).filter(d => d.id !== exceptId);
   if (!ds.length) return <div style={{ fontSize: 12.5, color: DS.faint }}>Not planned for any other class yet.</div>;
   return (
@@ -2102,7 +2102,7 @@ const LessonDeliveriesList = ({ lessonId, exceptId, classes, onOpen, today }) =>
 
 // One class's lesson on one date — plan it, or open what's planned.
 const DeliveryScreen = ({ classId, date, classes, me, onChange, onOpenLesson, onBack }) => {
-  const L = window.useLessons ? window.useLessons() : window.klasioLessons;
+  const L = window.useLessons ? window.useLessons() : window.allAcesLessons;
   const today = lpToday();
   const cls = classes.find(c => c.id === classId) || null;
   const delivery = cls ? L.deliveryFor(cls.id, date) : null;
@@ -2220,7 +2220,7 @@ const DeliveryScreen = ({ classId, date, classes, me, onChange, onOpenLesson, on
 
 // A library lesson: its content, where it's been / will be taught, plan it again.
 const LessonScreen = ({ lessonId, classes, me, onOpenDelivery, onBack }) => {
-  const L = window.useLessons ? window.useLessons() : window.klasioLessons;
+  const L = window.useLessons ? window.useLessons() : window.allAcesLessons;
   const lesson = L.getLesson(lessonId);
   const today = lpToday();
   const [planCls, setPlanCls] = React.useState((classes[0] || {}).id || '');
@@ -2272,7 +2272,7 @@ const LessonScreen = ({ lessonId, classes, me, onOpenDelivery, onBack }) => {
 };
 
 const LessonPlannerPage = ({ initialClassId, initialDate, initialMode }) => {
-  const L = window.useLessons ? window.useLessons() : window.klasioLessons;
+  const L = window.useLessons ? window.useLessons() : window.allAcesLessons;
   const store = useAdminStore();
   const TM = window.teacherMetrics;
   const me = TM ? TM.getPrincipal() : { id: 't1', name: 'Heebz A' };
@@ -3487,7 +3487,7 @@ const TeacherTrackingPage = () => {
       const csv = [header, ...rows].map(r => r.map(esc).join(',')).join('\n');
       // Export of children's data → audit entry (AADC data-minimisation: tracker
       // columns only, no contact/DOB/address).
-      if (window.klasioAudit) window.klasioAudit('export_csv', `tracker:${t.name}`, { rows: rows.length, scope: 'teacher' });
+      if (window.allAcesAudit) window.allAcesAudit('export_csv', `tracker:${t.name}`, { rows: rows.length, scope: 'teacher' });
       try {
         const blob = new Blob([csv], { type: 'text/csv' });
         const url = URL.createObjectURL(blob);
@@ -3582,7 +3582,7 @@ const TeacherStudentsPage = () => {
     const lines = [cols.join(',')].concat(filtered.map(s => [
       studentName(s), s.year, s.attendance, s.hw, window.studentAttainment(s) ?? '', atRisk(s) ? 'At risk' : 'Active',
     ].join(',')));
-    if (window.klasioAudit) window.klasioAudit('export_csv', 'my-students', { count: filtered.length, scope: 'teacher' });
+    if (window.allAcesAudit) window.allAcesAudit('export_csv', 'my-students', { count: filtered.length, scope: 'teacher' });
     try {
       const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);

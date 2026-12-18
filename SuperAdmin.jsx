@@ -557,10 +557,10 @@ const saFlagEnabled = (flagId, accountId) => {
 //  so the bell, the email and the page it links to read one source. Anything a
 //  centre admin should handle never lands here. "Wake me up" alerts (service
 //  down, error spike) come from the external monitor and Sentry, not this bell.
-// Pupil-filed subject access requests (decision #62, window.klasioDataRequests)
+// Pupil-filed subject access requests (decision #62, window.allAcesDataRequests)
 // join the static DSAR mock so the statutory clock shows on the owner console.
 const saLiveDsar = () => {
-  const D = window.klasioDataRequests;
+  const D = window.allAcesDataRequests;
   if (!D) return [];
   const fmt = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return D.list().map(r => ({
@@ -2510,7 +2510,7 @@ const SASecurityPage = () => {
   });
 
   const susAction = (id, status, verb) => { setSuspicious(list => list.map(s => s.id === id ? { ...s, status } : s)); saAudit({ action: `${verb}`, type: 'security', target: id }); setFlash(verb); };
-  const fulfilDsar = (id) => { setDsar(list => list.map(d => d.id === id ? { ...d, status: 'fulfilled' } : d)); const rec = dsar.find(d => d.id === id); if (rec && rec.live && window.klasioDataRequests) window.klasioDataRequests.setStatus(id, 'completed'); saAudit({ action: `Fulfilled DSAR (${rec ? rec.kind : ''}) ${id}`, type: 'export', target: rec ? rec.requester : id }); setFlash(`${id} fulfilled`); };
+  const fulfilDsar = (id) => { setDsar(list => list.map(d => d.id === id ? { ...d, status: 'fulfilled' } : d)); const rec = dsar.find(d => d.id === id); if (rec && rec.live && window.allAcesDataRequests) window.allAcesDataRequests.setStatus(id, 'completed'); saAudit({ action: `Fulfilled DSAR (${rec ? rec.kind : ''}) ${id}`, type: 'export', target: rec ? rec.requester : id }); setFlash(`${id} fulfilled`); };
 
   const openDeadlines = dsar.filter(d => d.status !== 'fulfilled').length;
 

@@ -1,6 +1,6 @@
 // ══════════════════════════════════════════════════════════════════════════════
 //  All Aces — Lessons (reusable content) + planned lessons (deliveries) · #47
-//  Exposed as window.klasioLessons + window.useLessons. Loaded after the mocks
+//  Exposed as window.allAcesLessons + window.useLessons. Loaded after the mocks
 //  (mocks/lessonPlanner.mock.jsx → LESSON_SEED) and before TeacherPages.jsx.
 //
 //  A LESSON is teaching content a teacher owns — title, topic, objectives,
@@ -26,7 +26,7 @@
 
 const LS_KEY = 'klasio.lessons.v1';
 const LEGACY_KEY = 'klasio.lessonPlans.v1';
-const LS_EVENT = 'klasio-lessons-changed';
+const LS_EVENT = 'all-aces-lessons-changed';
 
 const clone = (o) => JSON.parse(JSON.stringify(o || {}));
 const readAdminClasses = () => {
@@ -175,10 +175,10 @@ const useLessons = () => {
     window.addEventListener(LS_EVENT, fn);
     return () => window.removeEventListener(LS_EVENT, fn);
   }, []);
-  return window.klasioLessons;
+  return window.allAcesLessons;
 };
 
-window.klasioLessons = {
+window.allAcesLessons = {
   getLesson, listLessons, deliveryFor, deliveriesForClass, deliveriesForLesson, listDeliveries, usageOf, pupilSummaryFor,
   saveLesson, deleteLesson, planDelivery, updateDelivery, moveDelivery, deleteDelivery, forkLesson, deliveryKey,
 };

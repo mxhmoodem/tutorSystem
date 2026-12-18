@@ -4,7 +4,7 @@
 //
 // The prototype has no bundler, so it cannot import the kit's TypeScript. This copies
 // the generated array verbatim into a plain script that sets one global,
-// window.KLASIO_COVER_ICON_ENTRIES, which classCovers.jsx reads. Never edit either
+// window.ALL_ACES_COVER_ICON_ENTRIES, which classCovers.jsx reads. Never edit either
 // file by hand. To change the icons: edit the kit's cover-icons.manifest.json, run the
 // kit's generate-cover-icons.mjs, then run this from the repo root:
 //
@@ -36,7 +36,7 @@ if (!declaration.test(ts)) {
 
 // Licence header = every leading comment line; the array body = everything after the declaration.
 const header = ts.split("\n").filter((line, i, all) => all.slice(0, i + 1).every((l) => l.startsWith("//"))).join("\n");
-const body = ts.slice(ts.search(declaration)).replace(declaration, "window.KLASIO_COVER_ICON_ENTRIES = [");
+const body = ts.slice(ts.search(declaration)).replace(declaration, "window.ALL_ACES_COVER_ICON_ENTRIES = [");
 
 const out = `${header
   .replace(/^\/\/ Source:.*$/m, "// Source: the class-covers kit's scripts/class-covers/cover-icons.manifest.json")
@@ -50,7 +50,7 @@ ${body}`;
 // Parse check: the output must evaluate to a non-empty array of well-formed entries.
 const sandbox = { window: {} };
 vm.runInNewContext(out, sandbox);
-const entries = sandbox.window.KLASIO_COVER_ICON_ENTRIES;
+const entries = sandbox.window.ALL_ACES_COVER_ICON_ENTRIES;
 const bad = Array.isArray(entries) ? entries.filter((e) => !e || !e.id || (e.kind !== "icon" && e.kind !== "glyph")) : null;
 if (!Array.isArray(entries) || entries.length === 0 || bad.length > 0) {
   console.error("Built file did not evaluate to a valid icon registry.");

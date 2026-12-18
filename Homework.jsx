@@ -3700,11 +3700,11 @@ const HomeworkAnalytics = ({ assignments, countsFor, users = {}, classes = [] })
 
   // ── Grade distribution (canonical scale · F3) ──
   // Raw scores are bucketed onto the ONE grade model (GCSE 9–1 / A-Level A*–E /
-  // KS3 descriptors) via window.klasioGrades — never a bespoke A–F map. The scale
+  // KS3 descriptors) via window.allAcesGrades — never a bespoke A–F map. The scale
   // follows the active class filter's year; with "All classes" selected we default
   // to GCSE (the teacher's most common level). pctToGrade is explicitly INDICATIVE
   // (documented boundaries), not an official result — percentages stay raw scores.
-  const KG = window.klasioGrades;
+  const KG = window.allAcesGrades;
   const gradeScaleOpts = classF !== 'All' ? { year: classF } : { level: 'GCSE' };
   const gradeBuckets = KG ? KG.emptyDistribution(gradeScaleOpts)
     : { 'A':0, 'B':0, 'C':0, 'D':0, 'E':0, 'U':0 };
@@ -3920,7 +3920,7 @@ const HomeworkAnalytics = ({ assignments, countsFor, users = {}, classes = [] })
 // There is no per-teacher layer — two teachers in one centre start from the same
 // attempts / lateness / review / release rules. The teacher edits per assignment.
 const centreTeachingDefaults = () => {
-  const d = (window.klasioCentreSettings && window.klasioCentreSettings().teachingDefaults) || {};
+  const d = (window.allAcesCentreSettings && window.allAcesCentreSettings().teachingDefaults) || {};
   const out = {};
   if (d.attemptsAllowed != null) out.attemptsAllowed = Math.max(1, Number(d.attemptsAllowed) || 1);
   if (d.allowLate != null) out.allowLate = !!d.allowLate;
@@ -4034,7 +4034,7 @@ const TeacherBuilder = ({ assignment, students, folders = [], classes = [], defa
     savingRef.current = true;
     // On publish, assigned students would be notified via Comms (follow-up: write a
     // class-channel message to a.studentIds); logged to the audit trail meanwhile.
-    if (status === 'active' && window.klasioAudit) window.klasioAudit('publish_homework', a.id || a.title, { assigned: (a.studentIds || []).length });
+    if (status === 'active' && window.allAcesAudit) window.allAcesAudit('publish_homework', a.id || a.title, { assigned: (a.studentIds || []).length });
     onSave({ ...a, status });
     setTimeout(() => { savingRef.current = false; }, 800);
   };
@@ -5777,7 +5777,7 @@ const HwHome = ({ store, me, section, setSection, assignments, onOpen, onOpenSub
   // §9: the subject filter populates from the student's ENROLLED subjects only
   // (intersected with subjects that actually have work to do), never an arbitrary
   // set invented from the assignment rows.
-  const enrolled = window.klasioStudent ? window.klasioStudent.getSubjects() : null;
+  const enrolled = window.allAcesStudent ? window.allAcesStudent.getSubjects() : null;
   const subjects = enrolled
     ? enrolled.filter(s => todo.some(x => x.a.subject === s))
     : Array.from(new Set(todo.map(x => x.a.subject)));
@@ -6534,7 +6534,7 @@ const HwResultReview = ({ a, me, store, onBack, backLabel = 'Results' }) => {
 
   // Class average and rank reach a pupil only when the centre allows it (decisions
   // #29 / #59, both default off; rank also needs the pupil to be old enough).
-  const KS = window.klasioStudent;
+  const KS = window.allAcesStudent;
   const showAvg = !!(KS && KS.showClassAverage && KS.showClassAverage());
   const showRk = !!(KS && KS.showRank && KS.showRank());
   const vsAvg = showAvg && sub.classAvg != null ? pct - sub.classAvg : null;
@@ -6730,13 +6730,13 @@ const getHomeworkBadges = () => {
 };
 
 // ─── Export to window ──────────────────────────────────────────
-// `klasioHomework` is the read API every other module goes through — no screen
+// `allAcesHomework` is the read API every other module goes through — no screen
 // outside this file may recount homework from raw records.
 Object.assign(window, {
   TeacherHomework: TeacherHomeworkRoot,
   StudentHomework: StudentHomeworkRoot,
   getHomeworkBadges,
-  klasioHomework: {
+  allAcesHomework: {
     getHomeworkCounts: (scope) => getHomeworkCounts(loadStore(), scope),
     listAssignments: (scope) => scopeAssignments(loadStore(), scope),
     listClassHomework,

@@ -15,8 +15,8 @@
 //  this join. termId is threaded so prior-term data resolves read-only later.
 //
 //  Frontend-only; reads localStorage non-reactively per call (same discipline as
-//  centreMetrics). Reuses centreMetrics' audit write-path (window.klasioAudit) and
-//  the canonical grade model (window.klasioGrades). Loads after those + the mocks,
+//  centreMetrics). Reuses centreMetrics' audit write-path (window.allAcesAudit) and
+//  the canonical grade model (window.allAcesGrades). Loads after those + the mocks,
 //  before the page modules; exposed as window.teacherMetrics.
 // ══════════════════════════════════════════════════════════════
 (() => {
@@ -108,7 +108,7 @@ const num = (v, d) => (typeof v === 'number' ? v : d);
 // is trending down. Read through the one score selector, keyed by id — never a
 // name-matched mock series.
 const isDeclining = (s) => {
-  try { return !!(window.klasioScores && s && s.id && window.klasioScores.isDeclining(s.id)); } catch (e) { return false; }
+  try { return !!(window.allAcesScores && s && s.id && window.allAcesScores.isDeclining(s.id)); } catch (e) { return false; }
 };
 
 const atRiskReason = (s) => {
@@ -124,12 +124,12 @@ const getAtRiskStudents = (centreId, teacherId, termId) =>
 
 // ── Homework "to mark" — derived from the homework module's ground truth ──────
 // Submissions awaiting a mark on THIS teacher's own assignments. Delegates to the
-// one homework selector (window.klasioHomework, exposed by Homework.jsx) so the
+// one homework selector (window.allAcesHomework, exposed by Homework.jsx) so the
 // dashboard tile, the bell badge and the Homework page always show one number.
 const getToMark = (teacherId) => {
-  if (!window.klasioHomework) return 0;
+  if (!window.allAcesHomework) return 0;
   const id = teacherId || getPrincipal().id;
-  return window.klasioHomework.getHomeworkCounts({ teacherId: id }).toMark;
+  return window.allAcesHomework.getHomeworkCounts({ teacherId: id }).toMark;
 };
 
 // ── The one metrics bundle every screen reads ────────────────────────────────

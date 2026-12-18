@@ -17,7 +17,7 @@
 //  not an official result.
 //
 //  Frontend-only, config lives in-module (centre-editable later). Loads after the
-//  mocks and before the page modules; exposed as window.klasioGrades.
+//  mocks and before the page modules; exposed as window.allAcesGrades.
 // ══════════════════════════════════════════════════════════════
 (() => {
 
@@ -125,7 +125,7 @@ const toneForGrade = (grade, opts) => {
   return TONE_RAMP[Math.min(TONE_RAMP.length - 1, Math.round(t * (TONE_RAMP.length - 1)))];
 };
 
-window.klasioGrades = {
+window.allAcesGrades = {
   GRADE_SCALES,
   levelForYear, normaliseLevel,
   scaleFor, scaleById, gradesFor, isValidGrade,

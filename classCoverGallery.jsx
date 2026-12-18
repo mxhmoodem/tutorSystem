@@ -29,7 +29,7 @@ const galleryCss = () => `
 `;
 
 const CoverGallery = () => {
-  const C = window.klasioCovers;
+  const C = window.allAcesCovers;
   const [theme, setTheme] = React.useState('light');
   const [showIcons, setShowIcons] = React.useState(true);
   const sample = (paletteId, pattern, iconId) => ({

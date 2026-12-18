@@ -123,12 +123,12 @@
      stores lazily) and before every teacher screen. -->
 <script type="text/babel" src="teacherGrades.jsx"></script>
 <script type="text/babel" src="teacherMetrics.jsx"></script>
-<!-- Assessments + results and THE score selector (window.klasioScores,
+<!-- Assessments + results and THE score selector (window.allAcesScores,
      decision #50): attainment from results, homework as a separate series, no
      stored score. Read by both metrics layers, studentData and every progress view. -->
 <script type="text/babel" src="assessments.jsx"></script>
 
-<!-- Class covers (window.klasioCovers): the background of class cards and banners —
+<!-- Class covers (window.allAcesCovers): the background of class cards and banners —
      the registry, the one class read path (classCover), who may change it
      (canChangeBackground), CoverArt and the "Change background" dialog.
      classCoverIcons.js is generated icon data — a plain script, so it skips Babel.
@@ -150,7 +150,7 @@
 
 <!-- Student-tier single sources of truth (§1–§7): canonical principal, enrolments,
      grade model, rollup metrics, teacher resolution + active term. Loads after the
-     mocks + klasioGrades (reads them) and before every student screen (StudentDashboard,
+     mocks + allAcesGrades (reads them) and before every student screen (StudentDashboard,
      Reports, Settings) which resolve identity/subjects/grades/numbers through it. -->
 <script type="text/babel" src="studentData.jsx"></script>
 
@@ -215,7 +215,7 @@
      must precede TeacherPages.jsx which renders the screen. -->
 <script type="text/babel" src="attendance.jsx"></script>
 <!-- Lessons (reusable content) + planned lessons (deliveries by class id + date),
-     decision #47. window.klasioLessons — read by the planner, the dashboard hero,
+     decision #47. window.allAcesLessons — read by the planner, the dashboard hero,
      class detail (teacher + admin), the session drawer and Resources. -->
 <script type="text/babel" src="lessons.jsx"></script>
 <script type="text/babel" src="TeacherPages.jsx"></script>
@@ -226,7 +226,7 @@
 <!-- Resources (Materials) library + attach mechanism + the session drawer +
      offboarding step. Loads after the data layers (reads them through window at
      render time); exposes ResourcesPage / AttachResourcesPanel / SessionDrawer
-     / OffboardResourcesStep + window.klasioResources for the pages that attach. -->
+     / OffboardResourcesStep + window.allAcesResources for the pages that attach. -->
 <script type="text/babel" src="Resources.jsx"></script>
 <script type="text/babel" src="StudentDashboard.jsx"></script>
 <script type="text/babel" src="Homework.jsx"></script>
@@ -378,7 +378,7 @@ const HeaderUserMenu = ({ role, name, roleLabel, color, onNavigate }) => {
 // "Viewing as" student switcher (student view only). This prototype has ONE student
 // surface that represents one real admin-store student at a time; this picker lets
 // the demo driver hop between students so they can show any student's real view.
-// window.klasioStudent derives the whole surface from the chosen id.
+// window.allAcesStudent derives the whole surface from the chosen id.
 const StudentSwitcher = ({ activeStudent, onPick }) => {
   const [open, setOpen] = React.useState(false);
   const [q, setQ] = React.useState('');
@@ -391,7 +391,7 @@ const StudentSwitcher = ({ activeStudent, onPick }) => {
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
   }, [open]);
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   if (!K) return null;
   const active = K.currentStudent;
   const list = K.listStudents();
@@ -552,7 +552,7 @@ const TopBar = ({ view, page, comms, onNavigate, collapsed, onToggleSidebar, ide
         {/* Account chip + menu (moved out of the sidebar's bottom dock). */}
         {(() => {
           const cfg = window.NAV_CONFIG[view] || {};
-          const userName = identityName || (view === 'superadmin' ? 'Marcus Hale' : view === 'admin' ? 'Taqqy' : view === 'teacher' ? 'Heebz A' : ((window.klasioStudent && window.klasioStudent.currentStudent.fullName) || 'Oliver Chen'));
+          const userName = identityName || (view === 'superadmin' ? 'Marcus Hale' : view === 'admin' ? 'Taqqy' : view === 'teacher' ? 'Heebz A' : ((window.allAcesStudent && window.allAcesStudent.currentStudent.fullName) || 'Oliver Chen'));
           // The account owner's real capability is "Account Owner", not "Centre
           // Admin" (§3); a plain centre admin keeps the centre-admin label.
           const roleLabel = (view === 'admin' && accountOwner) ? 'Account Owner' : cfg.label;
@@ -625,11 +625,11 @@ const App = () => {
   const [page, setPage]     = React.useState('dashboard');
   // Navigating to the page you're already on changes no state, so nothing would
   // happen. Announce it instead: a page showing a full-page takeover (a report,
-  // "Reports due") listens for `klasio:renav` and returns to its own top level.
+  // "Reports due") listens for `all-aces:renav` and returns to its own top level.
   const pageRef = React.useRef(page);
   pageRef.current = page;
   const goPage = (np) => {
-    if (np === pageRef.current) window.dispatchEvent(new CustomEvent('klasio:renav', { detail: np }));
+    if (np === pageRef.current) window.dispatchEvent(new CustomEvent('all-aces:renav', { detail: np }));
     setPage(np);
   };
   const [plannerArgs, setPlannerArgs] = React.useState(null);
@@ -687,7 +687,7 @@ const App = () => {
 
   // Active student (prototype "log in as a real student"). The student surface
   // represents ONE real admin-store student at a time; the header switcher lets the
-  // demo driver hop between students. window.klasioStudent derives identity /
+  // demo driver hop between students. window.allAcesStudent derives identity /
   // enrolments / homework from this id (default s2 = Oliver Chen). Persisted like
   // the accent/centre so it survives reloads. Changing it re-renders the app so the
   // student screens re-derive.
@@ -723,7 +723,7 @@ const App = () => {
     // Students are linked to exactly one centre, so their sidebar dock names it
     // read-only (no `centres` list, nothing to open) — see Sidebar's centreReadOnly.
     if (view === 'student') {
-      const cs = window.klasioStudent && window.klasioStudent.currentStudent;
+      const cs = window.allAcesStudent && window.allAcesStudent.currentStudent;
       if (!cs || !cs.centreName) return null;
       return { centre: { id: cs.centreId || 'centre', name: cs.centreName }, centres: null, planUsage: null };
     }
@@ -767,8 +767,8 @@ const App = () => {
   const [resTick, setResTick] = React.useState(0);
   React.useEffect(() => {
     const fn = () => setResTick(t => t + 1);
-    window.addEventListener('klasio-resources-changed', fn);
-    return () => window.removeEventListener('klasio-resources-changed', fn);
+    window.addEventListener('all-aces-resources-changed', fn);
+    return () => window.removeEventListener('all-aces-resources-changed', fn);
   }, []);
   const resReqCount = (window.resourceRequestCount && (view === 'admin' || view === 'teacher')) ? window.resourceRequestCount(view) : 0;
   // Class change requests waiting for an admin (decision #46) — badged on the admin
@@ -776,10 +776,10 @@ const App = () => {
   const [crTick, setCrTick] = React.useState(0);
   React.useEffect(() => {
     const fn = () => setCrTick(t => t + 1);
-    window.addEventListener('klasio-classrequests-changed', fn);
-    return () => window.removeEventListener('klasio-classrequests-changed', fn);
+    window.addEventListener('all-aces-classrequests-changed', fn);
+    return () => window.removeEventListener('all-aces-classrequests-changed', fn);
   }, []);
-  const classReqCount = (view === 'admin' && window.klasioClassRequests) ? window.klasioClassRequests.openCount() : 0;
+  const classReqCount = (view === 'admin' && window.allAcesClassRequests) ? window.allAcesClassRequests.openCount() : 0;
   const sidebarBadges = React.useMemo(() => {
     const b = {};
     if (comms) {

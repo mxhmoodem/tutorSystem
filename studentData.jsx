@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 //  All Aces — Student single sources of truth (Sections 1–7)
-//  Exposed as window.klasioStudent. Loaded after the mocks + teacherGrades.jsx
-//  (needs window.klasioGrades) and BEFORE StudentDashboard.jsx / Reports.jsx /
+//  Exposed as window.allAcesStudent. Loaded after the mocks + teacherGrades.jsx
+//  (needs window.allAcesGrades) and BEFORE StudentDashboard.jsx / Reports.jsx /
 //  Settings.jsx read it. Every student screen reads identity, enrolments, grades,
 //  rollup metrics, the resolved teacher for a subject, and the active term FROM
 //  HERE — no screen re-hardcodes a name, a subject, a teacher or a number.
@@ -14,12 +14,12 @@
 //  grades and homework all derive from `admin_store_v4` + `homework_store_v9` for
 //  that student. Switching the active student (window.__setActiveStudent) re-points
 //  the whole surface. Per-assessment scores and class averages are the pupil's
-//  PUBLISHED assessment results (window.klasioScores, decision #50) — never a
+//  PUBLISHED assessment results (window.allAcesScores, decision #50) — never a
 //  synthesised series; a class with no published results shows an empty state.
 //  Sessions are the pupil's classes materialised on the register's own clock
 //  (window.getNow + materialiseSessions), and attendance is read back from the
 //  registers teachers submitted (decision #60) — never a stored roster figure.
-//  Predicted/target grades are the teacher's stored judgement (klasioTargets, #28).
+//  Predicted/target grades are the teacher's stored judgement (allAcesTargets, #28).
 //
 //  ── Multi-tenant scalability contract (backend phase — do NOT implement here) ──
 //  currentStudent belongs to exactly ONE centreId; the student surface never
@@ -69,8 +69,8 @@ const colorFor = (subj) => SUBJECT_COLORS[subj] || PALETTE[hashStr(subj || 'x') 
 
 // "GCSE Mathematics" / "A-Level Further Maths" → the base subject.
 const subjectOfClass = (name) => String(name || '').replace(/^(GCSE|A-?Level|AS-?Level|KS\d|IB|Entry Level)\s+/i, '').trim() || 'General';
-const levelForYear = (y) => (window.klasioGrades ? window.klasioGrades.levelForYear(y) : (/1[23]/.test(String(y)) ? 'A-Level' : 'GCSE'));
-const gradeFor = (pct, level) => (window.klasioGrades ? window.klasioGrades.pctToGrade(pct, { level }) : String(pct));
+const levelForYear = (y) => (window.allAcesGrades ? window.allAcesGrades.levelForYear(y) : (/1[23]/.test(String(y)) ? 'A-Level' : 'GCSE'));
+const gradeFor = (pct, level) => (window.allAcesGrades ? window.allAcesGrades.pctToGrade(pct, { level }) : String(pct));
 
 // ─── §7 Active term + clock — the student surface reads the SAME clock the
 //     register uses (window.getNow, mocks/attendance.mock.jsx), so "next lesson",
@@ -83,7 +83,7 @@ const monthModel = monthGridModel;
 const termNow = () => {
   const iso = isoOf(nowMs());
   let terms = [];
-  try { terms = window.getCentreTerms ? window.getCentreTerms(window.klasioCentreSettings ? window.klasioCentreSettings() : {}) : []; } catch (e) { terms = []; }
+  try { terms = window.getCentreTerms ? window.getCentreTerms(window.allAcesCentreSettings ? window.allAcesCentreSettings() : {}) : []; } catch (e) { terms = []; }
   const r = window.resolveActiveTerm ? window.resolveActiveTerm(terms, iso) : { term: null, status: 'none' };
   const t = r.term;
   const week = t && r.status === 'active' && t.start
@@ -121,7 +121,7 @@ const build = () => {
   // Other modules read this model while scripts are still loading (Reports.jsx at
   // parse time), before attendance/lessons/targets exist — so which of them are
   // loaded is part of the key, or an empty early build would stick.
-  const deps = [window.attReadStore, window.materialiseSessions, window.klasioTargets, window.klasioLessons, window.getNow].map(x => (x ? 1 : 0)).join('');
+  const deps = [window.attReadStore, window.materialiseSessions, window.allAcesTargets, window.allAcesLessons, window.getNow].map(x => (x ? 1 : 0)).join('');
   // A class's background is set by its teacher or an admin, so it's part of the key too.
   const coverSig = store.classes.filter(c => (student.classIds || []).includes(c.id)).map(c => `${c.coverPresetId || ''}/${c.coverIconId || ''}`).join(',');
   const sig = `${student.id}|${(student.classIds || []).join(',')}|${store.classes.length}|${coverSig}|${asSig}|${deps}|${Math.floor(nowMs() / 60000)}`;
@@ -137,9 +137,9 @@ const build = () => {
     .filter(Boolean);
 
   // Scores are this pupil's PUBLISHED assessment results for each class, in date
-  // order (window.klasioScores, decision #50) — never synthesised. A class with no
+  // order (window.allAcesScores, decision #50) — never synthesised. A class with no
   // published results has an empty series, and every screen says so.
-  const KS = window.klasioScores;
+  const KS = window.allAcesScores;
   const fmtShort = (iso) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return iso; } };
   const enrolments = enrolClasses.map((c) => {
     const subject = subjectOfClass(c.name);
@@ -151,13 +151,13 @@ const build = () => {
     // Predicted + target are the teacher's stored judgement (decision #28); a class
     // with no row says "Not set yet". The indicative grade is derived from the
     // results and is only ever shown labelled as indicative.
-    const tgt = window.klasioTargets ? window.klasioTargets.get(student.id, c.id) : null;
-    const clsLevel = window.klasioTargets ? window.klasioTargets.levelForClass(c, student) : level;
+    const tgt = window.allAcesTargets ? window.allAcesTargets.get(student.id, c.id) : null;
+    const clsLevel = window.allAcesTargets ? window.allAcesTargets.levelForClass(c, student) : level;
     return {
       classId: c.id, name: c.name || subject, group: c.group || '', day: c.day || '', time: c.time || '',
       subject, subjectColor: colorFor(subject),
       // The class's background, through the one read path (classCovers.jsx).
-      coverArt: window.klasioCovers.classCover(c, store.subjects),
+      coverArt: window.allAcesCovers.classCover(c, store.subjects),
       teacherId: null, teacher: c.teacher || 'Centre staff', room: c.room || '—',
       yearGroup, qualification: clsLevel,
       predictedGrade: (tgt && tgt.predicted) || null,
@@ -254,16 +254,16 @@ const resolveTeacher = (subject) => { const e = getEnrolment(subject); return e 
 
 // ─── What pupils see (decision #54) ─────────────────────────────────────────────
 // Centre policy, set in admin Settings → Centre: 'percentage' | 'grade' | 'both'.
-// A grade here is always the INDICATIVE bucket from klasioGrades.pctToGrade on the
+// A grade here is always the INDICATIVE bucket from allAcesGrades.pctToGrade on the
 // pupil's own scale — never presented as an official result.
 const pupilGradeDisplay = () => {
-  try { const c = window.klasioCentreSettings && window.klasioCentreSettings(); return (c && c.pupilGradeDisplay) || 'both'; } catch (e) { return 'both'; }
+  try { const c = window.allAcesCentreSettings && window.allAcesCentreSettings(); return (c && c.pupilGradeDisplay) || 'both'; } catch (e) { return 'both'; }
 };
 const formatAttainment = (pct, qualification) => {
   if (pct == null || isNaN(Number(pct))) return '—';
   const mode = pupilGradeDisplay();
   const level = qualification || getCurrentStudent().qualification;
-  const g = window.klasioGrades ? window.klasioGrades.pctToGrade(Number(pct), { level }) : null;
+  const g = window.allAcesGrades ? window.allAcesGrades.pctToGrade(Number(pct), { level }) : null;
   if (mode === 'grade' && g) return g;
   if (mode === 'both' && g) return `${pct}% · ${g}`;
   return `${pct}%`;
@@ -274,7 +274,7 @@ const formatGrade = (value, qualification) => {
   if (typeof value === 'string' && value.trim()) return value.trim();
   if (value == null || value === '' || isNaN(Number(value))) return '—';
   const level = qualification || getCurrentStudent().qualification;
-  if (window.klasioGrades && window.klasioGrades.pctToGrade) return window.klasioGrades.pctToGrade(Number(value), { level });
+  if (window.allAcesGrades && window.allAcesGrades.pctToGrade) return window.allAcesGrades.pctToGrade(Number(value), { level });
   return String(value);
 };
 
@@ -285,8 +285,8 @@ const formatGrade = (value, qualification) => {
 // module's own predicate so there is one definition of "released".
 const hwReleased = (a, sub) => {
   if (!sub) return false;
-  if (window.klasioHomework && window.klasioHomework.marksReleased) {
-    return window.klasioHomework.marksReleased(a, sub);
+  if (window.allAcesHomework && window.allAcesHomework.marksReleased) {
+    return window.allAcesHomework.marksReleased(a, sub);
   }
   const s = (a && a.settings) || {};
   const graded = sub.status === 'returned' || sub.status === 'approved';
@@ -313,13 +313,13 @@ const dueInfo = (a) => {
 // selector so this list and every homework count describe the same set.
 const myAssignments = () => {
   const id = getActiveId();
-  if (window.klasioHomework) return window.klasioHomework.listAssignments({ studentId: id });
+  if (window.allAcesHomework) return window.allAcesHomework.listAssignments({ studentId: id });
   const s = readHw();
   if (!s || !s.assignments) return [];
   return Object.values(s.assignments).filter(a => (a.studentIds || []).includes(id) && a.status !== 'draft');
 };
-const hwCounts = () => window.klasioHomework
-  ? window.klasioHomework.getHomeworkCounts({ studentId: getActiveId() })
+const hwCounts = () => window.allAcesHomework
+  ? window.allAcesHomework.getHomeworkCounts({ studentId: getActiveId() })
   : null;
 const scoreOf = (a, id) => {
   const sub = (a.submissions || {})[id];
@@ -428,7 +428,7 @@ const listStudents = () => {
 // ─── Pupil privacy (decisions #29 / #59) — centre policy, read at call time. ────
 // Class average is off by default: a pupil sees their own trend, not where they sit
 // against peers. Rank also needs the pupil to be at least rankMinAge.
-const privacy = () => (window.klasioPrivacy ? window.klasioPrivacy() : { showRankToStudents: false, rankMinAge: 13, showClassAverageToStudents: false });
+const privacy = () => (window.allAcesPrivacy ? window.allAcesPrivacy() : { showRankToStudents: false, rankMinAge: 13, showClassAverageToStudents: false });
 const showClassAverage = () => !!privacy().showClassAverageToStudents;
 const ageOf = (dob, atMs) => {
   if (!dob) return null;
@@ -452,25 +452,25 @@ const sessionById = (id) => build().sessions.all.find(s => s.id === id) || null;
 const homeworkForSession = (id) => {
   const b = build();
   const s = b.sessions.all.find(x => x.id === id);
-  if (!s || !window.klasioHomework) return [];
+  if (!s || !window.allAcesHomework) return [];
   const next = b.sessions.all.filter(x => x.classId === s.classId && x.starts_at > s.starts_at && x.status !== 'cancelled')[0];
   const until = next ? next.starts_at : s.starts_at + 7 * 86400000;
   const me = b.student.id;
-  return window.klasioHomework.listAssignments({ studentId: me, classLabel: s.group })
+  return window.allAcesHomework.listAssignments({ studentId: me, classLabel: s.group })
     .filter(a => { const t = new Date((a.settings && a.settings.availableFrom) || a.createdAt || 0).getTime(); return t >= s.starts_at && t < until; })
     .map(a => ({ id: a.id, title: a.title, due: dueInfo(a).due, overdue: dueInfo(a).overdue, state: hwStateFor(a, me) }));
 };
 // The lesson's title/topic/objectives — only when the teacher shared that delivery.
 const lessonSummaryFor = (id) => {
   const s = sessionById(id);
-  return s && window.klasioLessons ? window.klasioLessons.pupilSummaryFor(s.classId, s.dateISO) : null;
+  return s && window.allAcesLessons ? window.allAcesLessons.pupilSummaryFor(s.classId, s.dateISO) : null;
 };
 // Files the teacher made visible to pupils on that lesson (never mark schemes).
 const filesForSession = (id) => {
   const s = sessionById(id);
-  if (!s || !window.klasioLessons || !window.klasioResources || !window.klasioResources.studentFilesForLesson) return [];
-  const d = window.klasioLessons.deliveryFor(s.classId, s.dateISO);
-  return d ? window.klasioResources.studentFilesForLesson(d.lessonId) : [];
+  if (!s || !window.allAcesLessons || !window.allAcesResources || !window.allAcesResources.studentFilesForLesson) return [];
+  const d = window.allAcesLessons.deliveryFor(s.classId, s.dateISO);
+  return d ? window.allAcesResources.studentFilesForLesson(d.lessonId) : [];
 };
 
 // ─── §10 Shared grade chip — ONE component every student screen renders through. ─
@@ -487,7 +487,7 @@ const GradeChip = ({ value, qualification, color, variant = 'pill', title = 'Pre
   );
 };
 
-window.klasioStudent = {
+window.allAcesStudent = {
   activeTerm,
   // identity + enrolments now derive from the active admin student
   get currentStudent() { return getCurrentStudent(); },

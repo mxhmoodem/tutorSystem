@@ -122,7 +122,7 @@ const cmNum = (v, dflt) => (typeof v === 'number' ? v : dflt);
 const atRiskReason = (s) => {
   if (cmNum(s.attendance, 100) < AT_RISK_THRESHOLDS.attendance) return `Attendance ${cmNum(s.attendance, 0)}%`;
   if (cmNum(s.hw, 100)         < AT_RISK_THRESHOLDS.completion) return `Homework ${cmNum(s.hw, 0)}%`;
-  // Attainment is DERIVED from assessment results (window.klasioScores, decision
+  // Attainment is DERIVED from assessment results (window.allAcesScores, decision
   // #50). A pupil with no results is not flagged on attainment — no data is not a fail.
   const att = window.studentAttainment ? window.studentAttainment(s) : null;
   if (att != null && att < AT_RISK_THRESHOLDS.score)         return `Attainment ${att}%`;
@@ -249,7 +249,7 @@ const audit = (action, target, extra) => {
 };
 const readAudit = () => { try { return JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'); } catch (e) { return []; } };
 // Convenience global so any screen can write one line without importing the module.
-window.klasioAudit = audit;
+window.allAcesAudit = audit;
 
 window.centreMetrics = {
   // audit write-path (§6)

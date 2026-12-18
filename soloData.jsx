@@ -61,7 +61,7 @@ const update = (patch) => {
   subs.forEach(fn => fn());
 };
 // A catalogue edit (price, limits, capabilities) changes what the book looks like.
-window.addEventListener('klasio-plans-changed', () => update({}));
+window.addEventListener('all-aces-plans-changed', () => update({}));
 const useSoloDemo = () => {
   const [, force] = React.useReducer(x => x + 1, 0);
   React.useEffect(() => { subs.add(force); return () => { subs.delete(force); }; }, []);

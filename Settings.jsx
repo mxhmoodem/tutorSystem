@@ -48,14 +48,14 @@ function setSave(store) {
 // defaults, the pupil-facing grade display). Centre decisions, not teacher
 // preferences: two teachers at one centre start from the same rules and pupils see
 // results the same way (decisions #53/#54; production: centre_settings).
-window.klasioCentreSettings = () => (setLoad().admin || {}).centre || {};
+window.allAcesCentreSettings = () => (setLoad().admin || {}).centre || {};
 
 // Pupil privacy (decisions #29 / #59) — what a pupil may see about their standing
 // against classmates. Both default OFF (AADC): a pupil sees their own results and
 // trend, never where they sit. Production: centre_privacy_settings, typed and
 // audited, read through privacy_flag().
 const PRIVACY_DEFAULTS = { showRankToStudents: false, rankMinAge: 13, showClassAverageToStudents: false };
-window.klasioPrivacy = () => ({ ...PRIVACY_DEFAULTS, ...((setLoad().admin || {}).privacy || {}) });
+window.allAcesPrivacy = () => ({ ...PRIVACY_DEFAULTS, ...((setLoad().admin || {}).privacy || {}) });
 
 function useSettingsStore(role) {
   const [store, setStore] = React.useState(setLoad);
@@ -844,7 +844,7 @@ const CentreTab = ({ data, set, wide }) => {
         ]} />
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 14, padding: '12px 14px', background: DS.surface, borderRadius: 9 }}>
           <span style={{ fontSize: 12, color: DS.muted }}>A pupil scoring 72% on a GCSE paper sees</span>
-          <strong style={{ fontSize: 15, color: DS.text }}>{pgd === 'percentage' ? '72%' : pgd === 'grade' ? (window.klasioGrades ? window.klasioGrades.pctToGrade(72, { level: 'GCSE' }) : '6') : `72% · ${window.klasioGrades ? window.klasioGrades.pctToGrade(72, { level: 'GCSE' }) : '6'}`}</strong>
+          <strong style={{ fontSize: 15, color: DS.text }}>{pgd === 'percentage' ? '72%' : pgd === 'grade' ? (window.allAcesGrades ? window.allAcesGrades.pctToGrade(72, { level: 'GCSE' }) : '6') : `72% · ${window.allAcesGrades ? window.allAcesGrades.pctToGrade(72, { level: 'GCSE' }) : '6'}`}</strong>
         </div>
         <div style={{ fontSize: 12, color: DS.muted, marginTop: 10, lineHeight: 1.5 }}>
           Grades are indicative — worked out from the percentage on the pupil's own scale, not an exam board result. Staff always see both.
@@ -871,7 +871,7 @@ const CentreTab = ({ data, set, wide }) => {
 // policy in production (centre_privacy_settings); both comparisons default off.
 const PupilPrivacyCard = ({ data, set }) => {
   const pv = { ...PRIVACY_DEFAULTS, ...(data.privacy || {}) };
-  const put = (k, v) => { set('privacy', k, v); if (window.klasioAudit) window.klasioAudit('update_privacy_settings', 'centre_privacy_settings', { [k]: v }); };
+  const put = (k, v) => { set('privacy', k, v); if (window.allAcesAudit) window.allAcesAudit('update_privacy_settings', 'centre_privacy_settings', { [k]: v }); };
   return (
     <SettingsSection title="Pupil privacy" subtitle="What pupils can see about their standing against classmates" icon="shield">
       <SettingRow title="Show class averages to pupils"
@@ -904,7 +904,7 @@ const TeachingTab = ({ data, set, wide }) => {
   const admin = useAdminStore();
   const me = window.teacherMetrics ? window.teacherMetrics.getPrincipal() : { id: 't1', name: 'Heebz A' };
   const av = window.teacherAvailability ? window.teacherAvailability(admin, me.id) : null;
-  const centre = window.klasioCentreSettings ? window.klasioCentreSettings() : {};
+  const centre = window.allAcesCentreSettings ? window.allAcesCentreSettings() : {};
   const td = centre.teachingDefaults || {};
   const availability = (
     <SettingsSection title="When I can teach" subtitle="Your admin sees this when timetabling and arranging cover — it warns them, it never blocks" icon="calendar">
@@ -964,7 +964,7 @@ const TeachingTab = ({ data, set, wide }) => {
 // Per-pupil in-app notification preferences (production: notification_prefs rows,
 // channel 'in_app'). Under-13s start with every non-critical kind OFF.
 const STU_PREFS_KEY = 'klasio.studentNotifPrefs.v1';
-const STU_PREFS_EVENT = 'klasio-student-prefs-changed';
+const STU_PREFS_EVENT = 'all-aces-student-prefs-changed';
 const STU_NOTIF_TOPICS = [
   { key: 'homeworkDue',   title: 'Homework due',   desc: 'Work due today or tomorrow, and anything overdue.' },
   { key: 'marksReleased', title: 'Marks released', desc: 'When your teacher releases marks on work you handed in.' },
@@ -976,7 +976,7 @@ const stuPrefDefaults = (student) => {
   const on = !(student && student.account && student.account.underThirteen);
   const d = {}; STU_NOTIF_TOPICS.forEach(t => { d[t.key] = on; }); return d;
 };
-window.klasioStudentPrefs = {
+window.allAcesStudentPrefs = {
   get: (student) => ({ ...stuPrefDefaults(student), ...(stuPrefsAll()[student && student.id] || {}) }),
   set: (student, key, value) => {
     const all = stuPrefsAll();
@@ -992,13 +992,13 @@ window.klasioStudentPrefs = {
 // receipt; the centre admin sees it in their bell and the owner console's DSAR
 // queue carries the deadline.
 const DSR_KEY = 'klasio.dataRequests.v1';
-const DSR_EVENT = 'klasio-data-requests-changed';
+const DSR_EVENT = 'all-aces-data-requests-changed';
 const dsrAll = () => { try { return JSON.parse(localStorage.getItem(DSR_KEY) || '[]') || []; } catch (e) { return []; } };
-window.klasioDataRequests = {
+window.allAcesDataRequests = {
   list: () => dsrAll(),
   openForStudent: (studentId) => dsrAll().find(r => r.subjectStudentId === studentId && r.status !== 'completed' && r.status !== 'refused') || null,
   requestMyData: (student, centreName) => {
-    const existing = window.klasioDataRequests.openForStudent(student.id);
+    const existing = window.allAcesDataRequests.openForStudent(student.id);
     if (existing) return existing;
     const received = new Date();
     const due = new Date(received); due.setMonth(due.getMonth() + 1);
@@ -1009,7 +1009,7 @@ window.klasioDataRequests = {
       requesterNote: 'Pupil · in-app request', receivedAt: received.toISOString(), dueAt: due.toISOString(),
     };
     try { localStorage.setItem(DSR_KEY, JSON.stringify([row, ...dsrAll()])); } catch (e) {}
-    if (window.klasioAudit) window.klasioAudit('request_my_data', 'data_requests', { id: row.id, studentId: student.id });
+    if (window.allAcesAudit) window.allAcesAudit('request_my_data', 'data_requests', { id: row.id, studentId: student.id });
     try { window.dispatchEvent(new CustomEvent(DSR_EVENT)); } catch (e) {}
     return row;
   },
@@ -1061,7 +1061,7 @@ const StudentCredentialModal = ({ open, method, onClose, onDone }) => {
 };
 
 const StudentSettingsPage = () => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const admin = useAdminStore();
   const [, setTick] = React.useState(0);
   React.useEffect(() => {
@@ -1079,8 +1079,8 @@ const StudentSettingsPage = () => {
   const a = st.account || {};
   const method = stuDailyMethod(a);
   const under13 = !!a.underThirteen;
-  const prefs = window.klasioStudentPrefs.get(st);
-  const openReq = window.klasioDataRequests.openForStudent(st.id);
+  const prefs = window.allAcesStudentPrefs.get(st);
+  const openReq = window.allAcesDataRequests.openForStudent(st.id);
   const say = (m) => { setFlash(m); setTimeout(() => setFlash(''), 4000); };
 
   const forgotLine = under13
@@ -1108,7 +1108,7 @@ const StudentSettingsPage = () => {
     say(method === 'pin' ? 'Your PIN has been changed.' : 'Your password has been changed.');
   };
   const requestData = () => {
-    window.klasioDataRequests.requestMyData(st, cs.centreName);
+    window.allAcesDataRequests.requestMyData(st, cs.centreName);
     setConfirmData(false);
     say('Request sent to your centre.');
   };
@@ -1151,7 +1151,7 @@ const StudentSettingsPage = () => {
       <SettingsSection title="Notifications" subtitle={`Shown in the bell at the top of the page — ${BRAND.name} doesn't email pupils`} icon="bell">
         {STU_NOTIF_TOPICS.map((t, i) => (
           <SettingRow key={t.key} title={t.title} desc={t.desc} checked={!!prefs[t.key]}
-            onToggle={v => window.klasioStudentPrefs.set(st, t.key, v)} last={i === STU_NOTIF_TOPICS.length - 1} />
+            onToggle={v => window.allAcesStudentPrefs.set(st, t.key, v)} last={i === STU_NOTIF_TOPICS.length - 1} />
         ))}
       </SettingsSection>
 

@@ -102,7 +102,7 @@ const resRead = () => {
 const resWrite = (next) => {
   try { localStorage.setItem(RES_STORE_KEY, JSON.stringify(next)); } catch (e) {}
   resListeners.forEach(fn => fn(next));
-  try { window.dispatchEvent(new CustomEvent('klasio-resources-changed')); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('all-aces-resources-changed')); } catch (e) {}
 };
 
 // ── Pure derivations over a snapshot ─────────────────────────────────────────────
@@ -201,7 +201,7 @@ const resActiveCentre = () => { try { return localStorage.getItem('tutoros.activ
 const resTopicForContext = (contextType, contextId) => {
   try {
     if (contextType === 'lesson') {
-      const l = window.klasioLessons && window.klasioLessons.getLesson(contextId);
+      const l = window.allAcesLessons && window.allAcesLessons.getLesson(contextId);
       return (l && l.topic) || '';
     }
     if (contextType === 'homework') {
@@ -631,8 +631,8 @@ const ResWhereUsedDrawer = ({ open, onClose, store, resource }) => {
   const links = resLinksForResource(store, resource.id);
   const label = (l) => {
     if (l.context_type === 'lesson') {
-      const le = window.klasioLessons && window.klasioLessons.getLesson(l.context_id);
-      const n = window.klasioLessons ? window.klasioLessons.deliveriesForLesson(l.context_id).length : 0;
+      const le = window.allAcesLessons && window.allAcesLessons.getLesson(l.context_id);
+      const n = window.allAcesLessons ? window.allAcesLessons.deliveriesForLesson(l.context_id).length : 0;
       return { kind: 'Lesson', icon: 'book', primary: (le && le.title) || 'Lesson', secondary: n ? `planned for ${n} class${n === 1 ? '' : 'es'}` : '' };
     }
     if (l.context_type === 'lesson_plan') {
@@ -640,7 +640,7 @@ const ResWhereUsedDrawer = ({ open, onClose, store, resource }) => {
       return { kind: 'Lesson plan', icon: 'edit', primary: parts[0] || l.context_id, secondary: parts[1] ? resFmtDate(parts[1]) : '' };
     }
     if (l.context_type === 'homework') {
-      const a = window.klasioResources && window.klasioResources.homeworkTitle ? window.klasioResources.homeworkTitle(l.context_id) : null;
+      const a = window.allAcesResources && window.allAcesResources.homeworkTitle ? window.allAcesResources.homeworkTitle(l.context_id) : null;
       return { kind: 'Homework', icon: 'notebook_pen', primary: a || 'Homework assignment', secondary: '' };
     }
     return { kind: l.context_type, icon: 'file', primary: l.context_id, secondary: '' };
@@ -743,9 +743,9 @@ const ResourceDetail = ({ open, onClose, store, resource, viewerId, isAdmin, onS
   const activeTeachers = (store.staff || []).filter(s => s.role === 'teacher' && s.active).length;
 
   const usedLabel = (l) => {
-    if (l.context_type === 'lesson') { const le = window.klasioLessons && window.klasioLessons.getLesson(l.context_id); const n = window.klasioLessons ? window.klasioLessons.deliveriesForLesson(l.context_id).length : 0; return { kind: 'Lesson', primary: (le && le.title) || 'Lesson', secondary: n ? `${n} class${n === 1 ? '' : 'es'}` : '' }; }
+    if (l.context_type === 'lesson') { const le = window.allAcesLessons && window.allAcesLessons.getLesson(l.context_id); const n = window.allAcesLessons ? window.allAcesLessons.deliveriesForLesson(l.context_id).length : 0; return { kind: 'Lesson', primary: (le && le.title) || 'Lesson', secondary: n ? `${n} class${n === 1 ? '' : 'es'}` : '' }; }
     if (l.context_type === 'lesson_plan') { const p = String(l.context_id).split('__'); return { kind: 'Lesson', primary: p[0] || l.context_id, secondary: p[1] ? resFmtDate(p[1]) : '' }; }
-    if (l.context_type === 'homework') { const a = window.klasioResources && window.klasioResources.homeworkTitle ? window.klasioResources.homeworkTitle(l.context_id) : null; return { kind: 'Homework', primary: a || 'Homework assignment', secondary: '' }; }
+    if (l.context_type === 'homework') { const a = window.allAcesResources && window.allAcesResources.homeworkTitle ? window.allAcesResources.homeworkTitle(l.context_id) : null; return { kind: 'Homework', primary: a || 'Homework assignment', secondary: '' }; }
     return { kind: l.context_type, primary: l.context_id, secondary: '' };
   };
   // A `link` file's contents ARE a URL, so opening one really opens it. Every other
@@ -1910,8 +1910,8 @@ const SessionDrawer = ({ classId, date, role = 'admin', onClose }) => {
     ? ((admin.teachers || []).find(t => t.id === session.register_submitted_by) || {}).name || null : null;
 
   // The planned lesson for this class on this date (by class id — decision #47).
-  const delivery = window.klasioLessons ? window.klasioLessons.deliveryFor(cls.id, date) : null;
-  const lesson = delivery ? window.klasioLessons.getLesson(delivery.lessonId) : null;
+  const delivery = window.allAcesLessons ? window.allAcesLessons.deliveryFor(cls.id, date) : null;
+  const lesson = delivery ? window.allAcesLessons.getLesson(delivery.lessonId) : null;
   const objectives = lesson && lesson.objectives
     ? lesson.objectives.split('\n').map(l => l.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean) : [];
   const files = lesson
@@ -1922,12 +1922,12 @@ const SessionDrawer = ({ classId, date, role = 'admin', onClose }) => {
   // this class that became available between this session starting and the class's
   // next (uncancelled) session. Derived; an assignment carries no session link.
   const homework = (() => {
-    if (!session || !(past || live) || !window.klasioHomework) return [];
+    if (!session || !(past || live) || !window.allAcesHomework) return [];
     const ahead = window.materialiseRange([cls], window.REGISTER_SETTINGS, now, reg, window.attIso(new Date(session.starts_at + 86400000)), window.attIso(new Date(session.starts_at + 35 * 86400000)));
     const next = ahead.find(s => s.status !== 'cancelled');
     const until = next ? next.starts_at : session.starts_at + 7 * 86400000;
-    const rows = window.klasioHomework.listClassHomework(cls.group);
-    return window.klasioHomework.listAssignments({ classLabel: cls.group })
+    const rows = window.allAcesHomework.listClassHomework(cls.group);
+    return window.allAcesHomework.listAssignments({ classLabel: cls.group })
       .filter(a => a.status !== 'draft')
       .filter(a => { const t = new Date((a.settings && a.settings.availableFrom) || a.createdAt || 0).getTime(); return t >= session.starts_at && t < until; })
       .map(a => rows.find(r => r.id === a.id) || { id: a.id, title: a.title, due: '', submitted: 0, total: 0 });
@@ -2129,7 +2129,7 @@ const ResStorageBreakdown = () => {
 };
 
 // ── Cross-file API (read helpers other modules render against) ───────────────────
-window.klasioResources = {
+window.allAcesResources = {
   // Staff offboarding bridge (§5.4) — imperative helpers so the admin Staff page
   // can deactivate/reactivate and release restricted files without the store hook.
   // Ownership never transfers; deactivating only flips the active flag, which makes

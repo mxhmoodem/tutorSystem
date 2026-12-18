@@ -19,7 +19,7 @@
 // setClassBackground — never the general updateClass.
 //
 // Wrapped in an IIFE so none of these names collide with the other scripts'
-// globals; the API is window.klasioCovers plus the CoverArt / coverStyleVars /
+// globals; the API is window.allAcesCovers plus the CoverArt / coverStyleVars /
 // ClassBackgroundDialog components.
 
 (() => {
@@ -184,7 +184,7 @@ const deriveCoverParts = (subjectName, seed) => {
 
 // Stored as the icon id when someone explicitly chooses "no icon".
 const NO_ICON = 'none';
-const COVER_ICON_ENTRIES = window.KLASIO_COVER_ICON_ENTRIES || [];
+const COVER_ICON_ENTRIES = window.ALL_ACES_COVER_ICON_ENTRIES || [];
 const ICONS_BY_ID = new Map(COVER_ICON_ENTRIES.map(entry => [entry.id, entry]));
 const COVER_ICON_IDS = COVER_ICON_ENTRIES.map(entry => entry.id);
 
@@ -755,7 +755,7 @@ const ClassBackgroundDialog = ({ open, onClose, cover, classId, subjectName, tit
   );
 };
 
-window.klasioCovers = {
+window.allAcesCovers = {
   // registry
   COVER_FAMILIES, COVER_PALETTE_IDS, COVER_PATTERN_IDS, COVER_PALETTES, COVER_PATTERN_LABELS,
   COVER_ICON_ENTRIES, COVER_ICON_IDS, COVER_PRESET_IDS, FAMILY_DEFAULTS, FAMILY_LABELS, NO_ICON,
