@@ -14,20 +14,9 @@
 //  Every metric the console shows is DERIVED from this seed by the SAMetrics
 //  selector layer at the top of SuperAdmin.jsx — no screen hardcodes a number.
 
-// ─── BRAND (routes every product string so it can't drift) ───────────────────
-const BRAND = {
-  name:         'Klasio',
-  statusDomain: 'status.klasio.io',
-  billingEmail: 'billing@klasio.io',
-  supportEmail: 'support@klasio.io',
-  opsEmail:     'ops@klasio.io',
-};
+// BRAND (the product name, logo and public addresses) lives in brand.js.
 // The console's "now" — the Overview date and the status page's "today" both read it.
 const SA_NOW = '2026-07-02T09:30:00';
-
-// The support inbox is the support@ Google Group, delivered to the ops@ mailbox
-// (runbook A2). "Support inbox" opens Gmail as ops@, filtered to that address.
-BRAND.supportInboxUrl = `https://mail.google.com/mail/?authuser=${encodeURIComponent(BRAND.opsEmail)}#search/${encodeURIComponent('to:' + BRAND.supportEmail)}`;
 
 // ─── Tokenised categorical palette (charts / donuts / bars) ──────────────────
 // Defined ONCE so no screen invents ad-hoc chart hexes. `accent()` reads the
@@ -297,7 +286,7 @@ const SA_FLAGS = [
 ];
 
 Object.assign(window, {
-  BRAND, SA_CHART_PALETTE, saPalette,
+  SA_CHART_PALETTE, saPalette,
   SA_ACCOUNTS, SA_COUNTRY_FLAG, SA_ROLE_COUNTS,
   SA_USER_GROWTH, SA_MRR_MOVEMENT, SA_ACTIVITY, SA_FEATURE_USAGE, SA_DEVICE,
   SA_NOW, SA_SUPPORT_SESSIONS, SA_SERVICES, SA_PUBLIC_COMPONENTS, SA_QUEUES, SA_CRON, SA_INCIDENTS, SA_EMAIL_DELIVERY,

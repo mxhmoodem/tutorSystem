@@ -161,21 +161,47 @@ const Icon = ({ name, size = 16, color = 'currentColor', strokeWidth = 1.5 }) =>
   )
 );
 
-// ─── Klasio brand mark ─────────────────────────────────────────────────────────
-// The square icon mark on its own — for tight spots (collapsed sidebar, favicon-
-// sized chrome) and anywhere the wordmark is supplied separately (e.g. a dark
-// footer, where the lockup's navy wordmark would disappear).
-const KlasioMark = ({ size = 28 }) => (
-  <img src="assets/logo-icon.png" alt="Klasio" width={size} height={size}
-       style={{ flexShrink: 0, display: 'block' }} />
-);
-
-// The full horizontal lockup (icon + "klasio" wordmark + tagline). Sized by
-// height; width follows the artwork's 879×281 ratio.
-const KlasioLogo = ({ height = 30 }) => (
-  <img src="assets/logo.png" alt="Klasio" height={height}
-       style={{ height, width: 'auto', flexShrink: 0, display: 'block' }} />
-);
+// ─── Brand logo ────────────────────────────────────────────────────────────────
+// The one logo component (brand values come from brand.js). Mark = the spade PNG,
+// `variant` 'ink' on light surfaces and 'white' on dark ones, never recoloured.
+// Wordmark = live text in Newsreader 500. `size` is the mark's height in px and
+// never goes below 24. Mark only (showWordmark={false}) for tight spots such as
+// the collapsed sidebar.
+const BRAND_MARK_MIN = 24;
+const brandMarkBox = (size) => {
+  const h = Math.max(BRAND_MARK_MIN, size);
+  return { h, w: Math.round(h * BRAND.markRatio) };
+};
+const BrandLogo = ({ variant = 'ink', showWordmark = true, size = 28 }) => {
+  const { h, w } = brandMarkBox(size);
+  const white = variant === 'white';
+  return (
+    <span role="img" aria-label={BRAND.name}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(h * 0.3), flexShrink: 0 }}>
+      <img src={white ? BRAND.logoWhite : BRAND.logoInk} alt="" width={w} height={h}
+           style={{ display: 'block', width: w, height: h, flexShrink: 0 }} />
+      {showWordmark && (
+        <span aria-hidden="true" style={{
+          fontFamily: BRAND.wordmarkFont, fontWeight: 500, letterSpacing: '-0.02em',
+          fontSize: Math.round(h * 0.72), lineHeight: 1, whiteSpace: 'nowrap',
+          color: white ? DS.bg : DS.text,
+        }}>{BRAND.name}</span>
+      )}
+    </span>
+  );
+};
+// The same logo as an HTML string, for documents written outside React (the
+// printable claim slips). `base` resolves the mark to an absolute URL, because
+// those windows start at about:blank.
+BrandLogo.html = ({ variant = 'ink', showWordmark = false, size = 28, base = window.location.href } = {}) => {
+  const { h, w } = brandMarkBox(size);
+  const white = variant === 'white';
+  const src = new URL(white ? BRAND.logoWhite : BRAND.logoInk, base).href;
+  const mark = `<img src="${src}" alt="${showWordmark ? '' : BRAND.name}" width="${w}" height="${h}" style="display:block;width:${w}px;height:${h}px;flex-shrink:0">`;
+  if (!showWordmark) return mark;
+  const word = `<span style="font-family:${BRAND.wordmarkFont.replace(/"/g, '&quot;')};font-weight:500;letter-spacing:-0.02em;font-size:${Math.round(h * 0.72)}px;line-height:1;white-space:nowrap;color:${white ? DS.bg : DS.text}">${BRAND.name}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * 0.3)}px">${mark}${word}</span>`;
+};
 
 // ─── Badge ─────────────────────────────────────────────────────────────────────
 const Badge = ({ variant = 'default', children, size = 'sm' }) => {
@@ -1013,7 +1039,7 @@ const Sidebar = ({ role, active = 'dashboard', onNav, onRoleSwitch, badges, coll
       padding: collapsed ? '0 10px' : '0 12px',
       transition: 'width 0.16s ease',
     }}>
-      {/* Header — the Klasio product logo (ring mark + wordmark). Fixed to 52px
+      {/* Header — the product logo (spade mark + wordmark). Fixed to 52px
           (matching the TopBar height) so its bottom border lines up exactly
           with the content header's, forming one continuous line across the
           sidebar + content header. The centre switcher now lives at the bottom
@@ -1025,7 +1051,7 @@ const Sidebar = ({ role, active = 'dashboard', onNav, onRoleSwitch, badges, coll
         marginBottom: 8,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 9, padding: collapsed ? 0 : '0 4px' }}>
-          {collapsed ? <KlasioMark size={28} /> : <KlasioLogo height={30} />}
+          <BrandLogo variant="ink" size={28} showWordmark={!collapsed} />
         </div>
       </div>
 

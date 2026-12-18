@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.101.2/dist/mathlive-static.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mathlive@0.101.2/dist/mathlive-fonts.css" />
@@ -66,6 +67,9 @@
 <body>
 <div id="root"></div>
 
+<!-- Brand module (window.BRAND: name, slug, logo files). Plain script, so it is
+     defined before shared.jsx (BrandLogo) and every page file. -->
+<script src="brand.js"></script>
 <script type="text/babel" src="shared.jsx"></script>
 
 <!-- Mock data — each loads before the page that consumes it (depends on shared.jsx for DS) -->

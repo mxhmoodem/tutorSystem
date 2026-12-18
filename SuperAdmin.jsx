@@ -6,8 +6,8 @@
 //  Data (SA_ACCOUNTS, SA_ROLE_COUNTS, SA_USER_GROWTH, SA_MRR_MOVEMENT,
 //  SA_ACTIVITY, SA_FEATURE_USAGE, SA_DEVICE, SA_SUPPORT_SESSIONS, SA_SERVICES,
 //  SA_QUEUES, SA_CRON, SA_INCIDENTS, SA_EMAIL_DELIVERY, SA_FAILED_PAYMENTS,
-//  SA_TXNS, SA_AUDIT, SA_DSAR, SA_SUSPICIOUS, SA_FLAGS, BRAND, saPalette) lives
-//  in mocks/superAdmin.mock.jsx, loaded before this file. The canonical PLAN
+//  SA_TXNS, SA_AUDIT, SA_DSAR, SA_SUSPICIOUS, SA_FLAGS, saPalette) lives
+//  in mocks/superAdmin.mock.jsx, loaded before this file. BRAND comes from brand.js. The canonical PLAN
 //  CATALOG + getPlan/planApplyCode/planFindCode come from Plans.jsx.
 //
 //  Accent: every accent reads the live brand-accent token DS.accent at RENDER
