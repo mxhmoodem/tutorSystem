@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  TutorOS — Landing / Marketing Page
+//  All Aces — Landing / Marketing Page
 // ══════════════════════════════════════════════════════════════
 
 const LandingPage = ({ onEnterApp }) => {
@@ -143,7 +143,7 @@ const LandingPage = ({ onEnterApp }) => {
             }}>
               <span style={{ color: '#fff', fontWeight: 800, fontSize: 14 }}>T</span>
             </div>
-            <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.3px' }}>TutorOS</span>
+            <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.3px' }}>All Aces</span>
           </div>
           <nav style={{ display: 'flex', gap: 4 }}>
             {navLinks.map(l => (
@@ -248,7 +248,7 @@ const LandingPage = ({ onEnterApp }) => {
                 <div style={{ width: 22, height: 22, background: DS.accent, borderRadius: 5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <span style={{ color: '#fff', fontSize: 10, fontWeight: 800 }}>T</span>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>TutorOS</span>
+                <span style={{ fontSize: 12, fontWeight: 700 }}>All Aces</span>
               </div>
               {['Dashboard','Students','Classes','Reports'].map((l, i) => (
                 <div key={l} style={{
@@ -439,7 +439,7 @@ const LandingPage = ({ onEnterApp }) => {
             Ready to run your centre smarter?
           </h2>
           <p style={{ fontSize: 16, color: '#9CA3AF', margin: '0 0 36px' }}>
-            Join 200+ tuition centres already on TutorOS.
+            Join 200+ tuition centres already on All Aces.
           </p>
           <Btn variant="primary" onClick={onEnterApp}>Start your free 14-day trial</Btn>
         </div>
@@ -454,7 +454,7 @@ const LandingPage = ({ onEnterApp }) => {
                 <div style={{ width: 26, height: 26, background: DS.accent, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <span style={{ color: '#fff', fontWeight: 800, fontSize: 12 }}>T</span>
                 </div>
-                <span style={{ color: '#fff', fontWeight: 700 }}>TutorOS</span>
+                <span style={{ color: '#fff', fontWeight: 700 }}>All Aces</span>
               </div>
               <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.6, maxWidth: 260 }}>
                 The management platform built specifically for tuition centres. Manage everything from one place.
@@ -476,7 +476,7 @@ const LandingPage = ({ onEnterApp }) => {
             ))}
           </div>
           <div style={{ borderTop: '1px solid #1F2937', paddingTop: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: '#4B5563' }}>© 2026 TutorOS Ltd. All rights reserved.</span>
+            <span style={{ fontSize: 12, color: '#4B5563' }}>© 2026 All Aces Ltd. All rights reserved.</span>
             <span style={{ fontSize: 12, color: '#4B5563' }}>Made with care in London</span>
           </div>
         </div>

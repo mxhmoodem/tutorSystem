@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  TutorOS — Student Dashboard (5 pages)
+//  All Aces — Student Dashboard (5 pages)
 // ══════════════════════════════════════════════════════════════
 
 const studentSelf = {
@@ -499,7 +499,7 @@ const StudentFeedbackPage = () => {
       <PageHeader title="AI Feedback" subtitle="Detailed per-assignment feedback to help you improve" actions={[
         <div key="badge" style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:DS.accent }}>
           <Icon name="brain" size={14} />
-          Powered by TutorOS AI
+          Powered by All Aces AI
         </div>
       ]} />
 
