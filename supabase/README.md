@@ -1,4 +1,4 @@
-# Klasio — Supabase (backend)
+# All Aces — Supabase (backend)
 
 > **Status: aspirational — lands with Phase 1.** This directory is a placeholder for
 > the production backend. No migrations, RLS policies or RPCs have been written yet.
@@ -24,7 +24,7 @@
 - `seed.sql` — demo data, extended per slice
 
 RPCs, triggers and views ship **inside migrations**. The `functions/` directory belongs
-to Supabase Edge Functions, which Klasio does not use: privileged HTTP endpoints are
+to Supabase Edge Functions, which All Aces does not use: privileged HTTP endpoints are
 Fastify routes on Railway (decision #4).
 
 ## Domains (≈125 tables across twelve domains)

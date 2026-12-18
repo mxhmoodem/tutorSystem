@@ -1,6 +1,8 @@
-# CLAUDE.md — Klasio
+# CLAUDE.md — All Aces
 
-Klasio is a multi-tenant platform for UK tuition centres and private tutors. It holds **children's personal data**, **safeguarding records** and **health records**. Every rule below exists because getting it wrong harms a child or breaches UK GDPR, not because it fails a lint check.
+All Aces was previously called Klasio (and Klayo).
+
+All Aces is a multi-tenant platform for UK tuition centres and private tutors. It holds **children's personal data**, **safeguarding records** and **health records**. Every rule below exists because getting it wrong harms a child or breaches UK GDPR, not because it fails a lint check.
 
 This file governs **how** code is written. The documents in §2 govern **what** is built. If this file and those documents disagree, stop and raise it in your report's Decisions block. Never pick one silently.
 

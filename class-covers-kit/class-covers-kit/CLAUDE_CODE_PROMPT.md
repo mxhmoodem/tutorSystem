@@ -1,6 +1,6 @@
 # Class covers — Claude Code prompt
 
-Add teacher-selectable backgrounds ("covers") to class cards and class banners, with an optional subject icon. A tested kit is provided in `class-covers-kit/` at the repo root. Your job is to integrate it into Klasio, not to redesign it.
+Add teacher-selectable backgrounds ("covers") to class cards and class banners, with an optional subject icon. A tested kit is provided in `class-covers-kit/` at the repo root. Your job is to integrate it into All Aces, not to redesign it.
 
 ---
 
@@ -57,7 +57,7 @@ The kit imports shared code as `@klasio/shared/class-covers`. Replace that speci
 
 ## Scope
 
-**In:** shared module and tests; migration; cover endpoint and permission tests; mapper change; `CoverArt` integrated into the existing class card and class banner; "Change background" picker in class settings; dev gallery route; replacing CSS fallback values with Klasio tokens.
+**In:** shared module and tests; migration; cover endpoint and permission tests; mapper change; `CoverArt` integrated into the existing class card and class banner; "Change background" picker in class settings; dev gallery route; replacing CSS fallback values with All Aces tokens.
 
 **Out:** image uploads; per-centre custom palettes or icons; animations; the marketing site; student-facing layout changes other than the background; any new runtime dependency; changes to palette colours or the icon list (other than via the manifest and generator, and only if the product owner asks).
 
@@ -81,7 +81,7 @@ The kit imports shared code as `@klasio/shared/class-covers`. Replace that speci
 2. Copy `class-covers-kit/packages/shared/src/class-covers/` into `packages/shared/src/class-covers/`. Expose it using the package's existing export pattern (Step 0.1). Adapt the test file only if the runner requires it (e.g. imports, environment).
 3. Copy `class-covers-kit/scripts/class-covers/` to `scripts/class-covers/`.
 4. Copy the web kit into the components folder (Step 0.7), replace the `@klasio/shared/class-covers` specifier, and match the test environment docblock to the repo (jsdom vs happy-dom).
-5. Token pass: in the three `.module.css` files, replace every `var(--x, fallback)` with the matching Klasio token. Keep the fallbacks only where no token exists.
+5. Token pass: in the three `.module.css` files, replace every `var(--x, fallback)` with the matching All Aces token. Keep the fallbacks only where no token exists.
 6. Migration: create it from `TEMPLATE_class_covers.sql` with the real table name and the repo's naming convention. Apply locally.
 7. If existing class mutations use user-scoped clients under RLS and teachers cannot currently update the class row: add a narrowly scoped `security definer` function that updates only the two cover columns after checking tenant and assignment, and add pgTAP tests (same-tenant assigned teacher allowed; unassigned teacher denied; other-tenant user denied). If mutations go through the service role with API-side authorisation, change no RLS and add no pgTAP tests.
 8. Mapper: add `cover: ResolvedCover` to the class view model (D8, D14). Select the two new columns wherever the mapper's query is built.

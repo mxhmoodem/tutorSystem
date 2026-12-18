@@ -110,7 +110,7 @@ From plan Phase 7 "UI":
 
 ## 5. Out of scope
 
-Klasio's own billing and Stripe (Phase 13), analytics exports (Phase 12), background import jobs (Phase 15), and any guardian login or portal (never).
+The platform's own billing and Stripe (Phase 13), analytics exports (Phase 12), background import jobs (Phase 15), and any guardian login or portal (never).
 
 ---
 

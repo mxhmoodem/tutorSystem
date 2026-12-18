@@ -1,4 +1,4 @@
-# Klasio UI component inventory
+# All Aces UI component inventory
 
 Taken from the prototype (`tutorSystem`, 9 Dec 2026) to plan `packages/ui` and `apps/web` in the monorepo. References are `file:line` in the prototype, which stays the behavioural spec. Placement follows monorepo CLAUDE.md §13:
 
@@ -29,7 +29,7 @@ Taken from the prototype (`tutorSystem`, 9 Dec 2026) to plan `packages/ui` and `
 | Fonts | — | `@fontsource-variable`; the mono font is for figures |
 | `setAccent(hex)` | `window.__setAccent`, `shadeColor` | Rewrites `--accent-*` at runtime. Never cache a resolved colour in JS |
 | `Icon` | `PATHS` :77 (67 outline icons) + `Icon` :151 · duplicates `Ico` (Homework), `ResTypeGlyph` (Resources) | Wraps `lucide-react` (D7). Typed `name` union mapping our names to Lucide icons; nothing imports Lucide directly. The default changes from 16px / 1.5 stroke to 18px / 1.75 (§7). `aria-hidden` unless given a `label` |
-| `Logo` | `KlasioMark`, `KlasioLogo` :168 | |
+| `Logo` | `BrandLogo` :175 | |
 | `PageFrame` | `LAYOUT`, `pageFrame()`, `Page` :1161 | Max 1600, narrow 900, gutter 32 |
 
 ---

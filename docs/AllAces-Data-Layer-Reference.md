@@ -1,4 +1,4 @@
-# Klasio — Data-Layer Reference (v5)
+# All Aces — Data-Layer Reference (v5)
 
 > **Postgres tables · RLS policies · API endpoints**
 >
@@ -41,7 +41,7 @@
 >
 > **v4 (September 2026) — prototype gap closure.** Folds in everything the prototype shipped that v3 did not describe, and records the owner rulings on the open questions (plan decisions #20–#33). New domain §12 **Resources (Materials library)**. **Solo tutor accounts** (`accounts.kind = 'solo'`, implicit centre, capability-gated plans). Auth lockouts and attempts (decision #14 now has a schema). Class stream, class settings and class change requests. Tags. Predicted/target grades. Typed per-domain centre settings rows (register, timesheet, reports, invoicing). Ten homework question types and the per-assignment settings model. Report lifecycle `draft → published → archived`, centre standards, configurable report permissions. Tax modes and reminder cooldown. Comms approval workflow, retention, image flags, class channels. File categories and retention matrix. `platform_settings`, trial offer, billing events, support sessions. **Removed:** `groups` / `group_members` (deferred), class join codes, the `submitted` report status.
 >
-> **v3 (July 2026) — reconciliation revision.** Product renamed **Klasio**. All AI artefacts removed (locked decision #12). New domains: Student Reports & Teacher Feedback (successor to AI feedback), Tracking & Lesson Planning. Multi-role memberships; ownership moved to `accounts.owner_profile_id`; DSL lead/deputy; family billing + VAT; natural register backfill window; plan override codes; student claim slips; cover teacher; configurable class dimensions; announcement multi-targeting; storage add-ons.
+> **v3 (July 2026) — reconciliation revision.** Product renamed. All AI artefacts removed (locked decision #12). New domains: Student Reports & Teacher Feedback (successor to AI feedback), Tracking & Lesson Planning. Multi-role memberships; ownership moved to `accounts.owner_profile_id`; DSL lead/deputy; family billing + VAT; natural register backfill window; plan override codes; student claim slips; cover teacher; configurable class dimensions; announcement multi-targeting; storage add-ons.
 
 ---
 
@@ -91,10 +91,10 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | allegations_contact_profile_id | uuid FK NULL | → profiles.id — who reads a safeguarding concern **about the account owner** (decision #68). The owner names them in advance through `set_allegations_contact` (audited). They must hold an active staff membership on the account and are never the owner (CHECK `allegations_contact_profile_id IS DISTINCT FROM owner_profile_id`). NULL = such a concern has no in-app reader |
 | storage_policy | text | `pooled` \| `split` — how the account quota is shared across centres (always `pooled` for solo) |
 | status | text | `active` \| `suspended` \| `cancelled` — the **platform** lifecycle only. A `suspended` account is **read-only**: its users sign in and read, every write is refused by `writes_allowed()`. Plan, trial and dunning state live on `subscriptions` (`trialing` / `past_due` / `paused`) and are never mirrored here, so there is exactly one answer to "what is this account paying for" |
-| billing_email | text | Where Klasio billing goes |
-| legal_name | text NULL | Registered company or trading name printed on the Klasio invoice — differs from `name` for a limited company |
-| billing_address | jsonb NULL | Address block for the Klasio invoice (`line1`, `line2`, `city`, `postcode`) |
-| vat_number | text NULL | The account's **own** VAT registration, for reverse charge and the Klasio invoice. Distinct from `centre_invoice_settings.vat_number`, which is what the centre charges its families |
+| billing_email | text | Where All Aces billing goes |
+| legal_name | text NULL | Registered company or trading name printed on the All Aces invoice — differs from `name` for a limited company |
+| billing_address | jsonb NULL | Address block for the All Aces invoice (`line1`, `line2`, `city`, `postcode`) |
+| vat_number | text NULL | The account's **own** VAT registration, for reverse charge and the All Aces invoice. Distinct from `centre_invoice_settings.vat_number`, which is what the centre charges its families |
 | country | text | ISO 3166-1 alpha-2, default `GB`. Drives Stripe tax behaviour and the data-residency claim |
 | created_at | timestamptz | default now() |
 
@@ -123,7 +123,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | accent | text NULL | Per-centre brand accent (token reference); falls back to `centre_settings.branding` |
 | address_line1 / line2 / city / postcode | text | Postal address |
 | phone | text | |
-| email | text | Public contact address for the centre — what appears on invoices, reports and claim slips. Distinct from `accounts.billing_email`, which is where Klasio bills *the account* |
+| email | text | Public contact address for the centre — what appears on invoices, reports and claim slips. Distinct from `accounts.billing_email`, which is where All Aces bills *the account* |
 | timezone | text | default `'Europe/London'` — drives session local-time logic |
 | country | text | ISO 3166-1 alpha-2, default `GB`. The tax jurisdiction its invoices are raised in — a multi-centre account can straddle two, so this is not inherited from `accounts.country` |
 | status | text | `active` \| `archived` |
@@ -1542,7 +1542,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 >
 > **Attendance is not a safeguarding signal here.** Persistent absence stays in `v_student_risk` (the at-risk definition). It never raises an item in the DSL queue or creates an incident on its own; a member of staff who is worried raises a concern like any other.
 
-> **Solo accounts:** the tutor is their own DSL (`dsl_role = 'lead'` on their membership is set at provisioning). The concern log is private to the tutor; Klasio stores the record but never reviews it or escalates on the tutor's behalf. The concern log, guardian and emergency contacts, consents and health/SEN notes are available on **every** plan, including free tiers — safeguarding is never capability-gated.
+> **Solo accounts:** the tutor is their own DSL (`dsl_role = 'lead'` on their membership is set at provisioning). The concern log is private to the tutor; All Aces stores the record but never reviews it or escalates on the tutor's behalf. The concern log, guardian and emergency contacts, consents and health/SEN notes are available on **every** plan, including free tiers — safeguarding is never capability-gated.
 
 ---
 
@@ -1597,7 +1597,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | updated_at | timestamptz | |
 
 #### `storage_reconciliations`
-*The nightly check of our file records against what the R2 bucket actually holds. Quotas are enforced on the ledger (`files`), but Klasio is billed on the bucket — a half-failed upload or a missed delete leaves objects we pay for and nothing counts.*
+*The nightly check of our file records against what the R2 bucket actually holds. Quotas are enforced on the ledger (`files`), but All Aces is billed on the bucket — a half-failed upload or a missed delete leaves objects we pay for and nothing counts.*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -1773,7 +1773,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | trial_on_end | text NULL | `bill` \| `downgrade` \| `suspend` |
 | paused_from / paused_until | date NULL | Seasonal pause (e.g. summer) instead of cancelling; Stripe pause-collection mirrored |
 | redeemed_code_id | uuid FK NULL | → plan_codes.id — the override code applied to this subscription, if any |
-| card_brand / card_last4 | text NULL | **Display-only mirror** of the customer's default Stripe payment method, written by the webhook. Card details are never collected or stored — the owner adds or changes a card only in Stripe's Customer Portal (`POST /v1/billing/portal`), which keeps Klasio out of PCI scope |
+| card_brand / card_last4 | text NULL | **Display-only mirror** of the customer's default Stripe payment method, written by the webhook. Card details are never collected or stored — the owner adds or changes a card only in Stripe's Customer Portal (`POST /v1/billing/portal`), which keeps All Aces out of PCI scope |
 | card_exp_month / card_exp_year | int NULL | Drives the expiry warning on Plans & Billing (from the calendar month before expiry) and the "card expiring" email — a card that lapses silently becomes a failed renewal, then dunning, then a suspended centre mid-term |
 | current_period_end | timestamptz | |
 
@@ -1848,7 +1848,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | signups_enabled | boolean | Gates `POST /v1/auth/signup` |
 | status_page_public | boolean | Default **false**. Stays off until an SLA or a customer's procurement asks for a public status page; until then affected admins hear about an incident through a platform announcement |
 | default_seats | int | |
-| currency | text | Klasio's own billing currency |
+| currency | text | the platform's own billing currency |
 | billing_email | text | |
 | auto_suspend_after_days | int NULL | Past-due grace before suspension |
 | deleted_account_retention_days | int | |
@@ -1871,7 +1871,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 > While a session is active the tenant's admins see an impersonation banner and the session in their audit log; every action inside it carries `audit_log.support_session_id`. Safeguarding incidents and health records stay unreadable inside a support session.
 
 #### `billing_events`
-*Mirror of Stripe invoice/charge/subscription events — Klasio's own revenue ledger (upgrades, new, add-ons, renewals, refunds) and the failed-payment / dunning queue. Idempotent via `processed_events`.*
+*Mirror of Stripe invoice/charge/subscription events — the platform's own revenue ledger (upgrades, new, add-ons, renewals, refunds) and the failed-payment / dunning queue. Idempotent via `processed_events`.*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -2501,7 +2501,7 @@ Three surfaces. Plain CRUD goes through the Supabase client (PostgREST), authori
 
 > **Server-rendered vs browser-print.** Server-rendered (stored to R2, emailable): invoices, published student reports, claim slips. **Browser print** (no endpoint, nothing stored): the timesheet print view and the centre analytics report. **Calendar:** every role's timetable is the subscribable feed at `GET /v1/calendar/:token.ics` above; the prototype's one-off client-side `.ics` download is superseded by it (a row in the plan's divergence table).
 
-#### Billing (Klasio's own)
+#### Billing (the platform's own)
 
 | Method | Endpoint | Description |
 |---|---|---|

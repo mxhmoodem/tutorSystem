@@ -110,7 +110,7 @@ Confirm in Step 0 that Phases 0–2 are complete. In particular:
    - `apps/web/src/components/class-cover/`: `CoverArt`, `ClassCover`, `CoverPicker`, and `CoverGallery` as a **story only**, not a route;
    - `scripts/class-covers/`.
 2. Imports use `@klasio/shared`.
-3. **Token pass:** replace every `var(--x, fallback)` in the kit's CSS with Klasio tokens. That removes the `#5b21fb` and slate fallbacks.
+3. **Token pass:** replace every `var(--x, fallback)` in the kit's CSS with All Aces tokens. That removes the `#5b21fb` and slate fallbacks.
 4. The eight cover palettes in `palettes.ts` are the one recorded exception to "no hex outside tokens.css".
 5. Read path: one resolver (`classCover(cls)`) on the class view model, deterministic per class id. An id later dropped from the registry falls back to the subject default.
 

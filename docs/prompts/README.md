@@ -1,4 +1,4 @@
-# Klasio build prompts
+# All Aces build prompts
 
 One prompt per phase of `docs/all-aces-development-plan.md`, generated from the plan and `docs/AllAces-Data-Layer-Reference.md` (v5). Paste a prompt into Claude Code from the root of the `klasio` monorepo. These docs live in this repo (the prototype), so a prompt reads them at `../tutorSystem/docs/`.
 
