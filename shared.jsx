@@ -164,10 +164,14 @@ const Icon = ({ name, size = 16, color = 'currentColor', strokeWidth = 1.5 }) =>
 // ─── Brand logo ────────────────────────────────────────────────────────────────
 // The one logo component (brand values come from brand.js). Mark = the spade PNG,
 // `variant` 'ink' on light surfaces and 'white' on dark ones, never recoloured.
-// Wordmark = live text in Newsreader 500. `size` is the mark's height in px and
+// Wordmark = live text in Inter Tight 300. `size` is the mark's height in px and
 // never goes below 24. Mark only (showWordmark={false}) for tight spots such as
 // the collapsed sidebar.
 const BRAND_MARK_MIN = 24;
+// Mark-to-wordmark gap as a share of the mark height. Small, because the PNG
+// already carries ~5% transparent padding on each side. With line-height 1 the
+// Inter Tight caps centre on the spade (measured within 1px at 28–34px).
+const BRAND_WORD_GAP = 0.2;
 const brandMarkBox = (size) => {
   const h = Math.max(BRAND_MARK_MIN, size);
   return { h, w: Math.round(h * BRAND.markRatio) };
@@ -177,12 +181,12 @@ const BrandLogo = ({ variant = 'ink', showWordmark = true, size = 28 }) => {
   const white = variant === 'white';
   return (
     <span role="img" aria-label={BRAND.name}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(h * 0.3), flexShrink: 0 }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(h * BRAND_WORD_GAP), flexShrink: 0 }}>
       <img src={white ? BRAND.logoWhite : BRAND.logoInk} alt="" width={w} height={h}
            style={{ display: 'block', width: w, height: h, flexShrink: 0 }} />
       {showWordmark && (
         <span aria-hidden="true" style={{
-          fontFamily: BRAND.wordmarkFont, fontWeight: 500, letterSpacing: '-0.02em',
+          fontFamily: BRAND.wordmarkFont, fontWeight: BRAND.wordmarkWeight, letterSpacing: BRAND.wordmarkTracking,
           fontSize: Math.round(h * 0.72), lineHeight: 1, whiteSpace: 'nowrap',
           color: white ? DS.bg : DS.text,
         }}>{BRAND.name}</span>
@@ -199,8 +203,8 @@ BrandLogo.html = ({ variant = 'ink', showWordmark = false, size = 28, base = win
   const src = new URL(white ? BRAND.logoWhite : BRAND.logoInk, base).href;
   const mark = `<img src="${src}" alt="${showWordmark ? '' : BRAND.name}" width="${w}" height="${h}" style="display:block;width:${w}px;height:${h}px;flex-shrink:0">`;
   if (!showWordmark) return mark;
-  const word = `<span style="font-family:${BRAND.wordmarkFont.replace(/"/g, '&quot;')};font-weight:500;letter-spacing:-0.02em;font-size:${Math.round(h * 0.72)}px;line-height:1;white-space:nowrap;color:${white ? DS.bg : DS.text}">${BRAND.name}</span>`;
-  return `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * 0.3)}px">${mark}${word}</span>`;
+  const word = `<span style="font-family:${BRAND.wordmarkFont.replace(/"/g, '&quot;')};font-weight:${BRAND.wordmarkWeight};letter-spacing:${BRAND.wordmarkTracking};font-size:${Math.round(h * 0.72)}px;line-height:1;white-space:nowrap;color:${white ? DS.bg : DS.text}">${BRAND.name}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * BRAND_WORD_GAP)}px">${mark}${word}</span>`;
 };
 
 // ─── Badge ─────────────────────────────────────────────────────────────────────

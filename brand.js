@@ -19,8 +19,11 @@ window.BRAND = {
   logoWhite:    'assets/brand/all-aces-mark-white.png',
   // Mark artwork is 846 × 912 px; BrandLogo sizes by height and keeps this ratio.
   markRatio:    846 / 912,
-  // The wordmark is live text, never an image. Newsreader is loaded in index.html.
-  wordmarkFont: "'Newsreader', Georgia, serif",
+  // The wordmark is live text, never an image: Inter Tight 300, tracked -0.03em.
+  // Inter Tight is loaded in index.html (and 404.html).
+  wordmarkFont:     "'Inter Tight', 'Inter', system-ui, sans-serif",
+  wordmarkWeight:   300,
+  wordmarkTracking: '-0.03em',
 
   statusDomain: 'status.klasio.io',
   billingEmail: 'billing@klasio.io',

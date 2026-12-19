@@ -5,7 +5,7 @@
   ANY address — Vercel serves this file for every path that doesn't exist — and
   instantly, not after the app's ~4s in-browser compile. So every URL in it is
   absolute (/assets/…, /). The logo mirrors BrandLogo (shared.jsx) by hand: the
-  ink spade mark plus the live "All Aces" wordmark in Newsreader 500.
+  ink spade mark plus the live "All Aces" wordmark in Inter Tight 300.
   Colours and fonts mirror the app's DS tokens and brand accent (#43b190).
   The support address is an infra identifier and keeps the old domain until the
   domain and mailboxes move (renamed at the Phase 18 cutover).
@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Newsreader:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Inter+Tight:wght@300&display=swap" rel="stylesheet" />
   <style>
     :root {
       --accent: #43b190; --accent-dark: #2f8f72; --accent-light: #eaf7f2; --accent-border: #b8e3d4;
@@ -53,9 +53,9 @@
       flex: 1; width: 100%; max-width: 520px; margin: 0 auto; padding: 40px 16px;
       display: flex; flex-direction: column; justify-content: center;
     }
-    .brand { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 22px; text-decoration: none; }
+    .brand { display: flex; justify-content: center; align-items: center; gap: 7px; margin-bottom: 22px; text-decoration: none; }
     .brand img { height: 34px; width: 32px; display: block; }
-    .wordmark { font-family: 'Newsreader', Georgia, serif; font-weight: 500; font-size: 24px; line-height: 1; color: var(--text); letter-spacing: -0.02em; white-space: nowrap; }
+    .wordmark { font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-weight: 300; font-size: 24px; line-height: 1; color: var(--text); letter-spacing: -0.03em; white-space: nowrap; }
     .card {
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
       padding: 34px 30px 30px; text-align: center; box-shadow: 0 10px 34px rgba(17,24,39,0.07);
