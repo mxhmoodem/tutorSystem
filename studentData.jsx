@@ -3,7 +3,7 @@
 //  Exposed as window.allAcesStudent. Loaded after the mocks + teacherGrades.jsx
 //  (needs window.allAcesGrades) and BEFORE StudentDashboard.jsx / Reports.jsx /
 //  Settings.jsx read it. Every student screen reads identity, enrolments, grades,
-//  rollup metrics, the resolved teacher for a subject, and the active term FROM
+//  rollup metrics, the resolved teacher for a subject, and the register clock FROM
 //  HERE — no screen re-hardcodes a name, a subject, a teacher or a number.
 //
 //  ── DERIVED, NOT HARDCODED (prototype "log in as a real student") ──────────────
@@ -72,32 +72,15 @@ const subjectOfClass = (name) => String(name || '').replace(/^(GCSE|A-?Level|AS-
 const levelForYear = (y) => (window.allAcesGrades ? window.allAcesGrades.levelForYear(y) : (/1[23]/.test(String(y)) ? 'A-Level' : 'GCSE'));
 const gradeFor = (pct, level) => (window.allAcesGrades ? window.allAcesGrades.pctToGrade(pct, { level }) : String(pct));
 
-// ─── §7 Active term + clock — the student surface reads the SAME clock the
+// ─── §7 Clock — the student surface reads the SAME clock the
 //     register uses (window.getNow, mocks/attendance.mock.jsx), so "next lesson",
 //     today on the calendar and a session's attendance agree with what the teacher
-//     sees. The term is whichever of the centre's terms covers that day.
+//     sees.
 const nowMs = () => (window.getNow ? window.getNow() : Date.now());
 const isoOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // The month grid model for the shared MonthCalendar (both live in shared.jsx).
 const monthModel = monthGridModel;
-const termNow = () => {
-  const iso = isoOf(nowMs());
-  let terms = [];
-  try { terms = window.getCentreTerms ? window.getCentreTerms(window.allAcesCentreSettings ? window.allAcesCentreSettings() : {}) : []; } catch (e) { terms = []; }
-  const r = window.resolveActiveTerm ? window.resolveActiveTerm(terms, iso) : { term: null, status: 'none' };
-  const t = r.term;
-  const week = t && r.status === 'active' && t.start
-    ? Math.floor((new Date(iso + 'T12:00:00') - new Date(t.start + 'T12:00:00')) / (7 * 86400000)) + 1 : null;
-  return { name: (t && t.name) || '', status: r.status, week };
-};
-const activeTerm = {
-  get name() { return termNow().name; },
-  get week() { return termNow().week; },
-  get banner() {
-    const t = termNow();
-    if (!t.name) return '';
-    return t.status === 'active' && t.week ? `${t.name} · Week ${t.week}` : t.name;
-  },
+const clock = {
   // Today's month on the register clock, plus today's date within it.
   get calendar() { const d = new Date(nowMs()); return { ...monthModel(d.getFullYear(), d.getMonth()), today: d.getDate(), todayISO: isoOf(d.getTime()) }; },
 };
@@ -333,7 +316,7 @@ const scoreOf = (a, id) => {
 // results) — a pupil is never shown 0% for work that hasn't been assessed.
 const lastOf = (arr) => arr.length ? arr[arr.length - 1] : null;
 const metrics = {
-  termAverage() {
+  latestAverage() {
     const latest = getEnrolments().map(x => lastOf(x.scores)).filter(n => n != null);
     return latest.length ? Math.round(latest.reduce((s, n) => s + n, 0) / latest.length) : null;
   },
@@ -348,7 +331,7 @@ const metrics = {
   },
   attendanceForClass(classId) { const e = getEnrolments().find(x => x.classId === classId); return e && e.sessionsTotal ? Math.round((e.sessionsAttended / e.sessionsTotal) * 100) : null; },
   attendanceForSubject(subject) { const e = getEnrolment(subject); return e && e.sessionsTotal ? Math.round((e.sessionsAttended / e.sessionsTotal) * 100) : null; },
-  termTrendDelta() {
+  trendDelta() {
     const e = getEnrolments().filter(x => x.scores.length >= 2);
     if (!e.length) return null;
     const now = Math.round(e.reduce((s, x) => s + x.scores[x.scores.length - 1], 0) / e.length);
@@ -488,7 +471,7 @@ const GradeChip = ({ value, qualification, color, variant = 'pill', title = 'Pre
 };
 
 window.allAcesStudent = {
-  activeTerm,
+  clock,
   // identity + enrolments now derive from the active admin student
   get currentStudent() { return getCurrentStudent(); },
   get enrolments() { return getEnrolments(); },

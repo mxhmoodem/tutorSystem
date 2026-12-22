@@ -16,7 +16,7 @@
 const SOLO_TUTOR = {
   name: 'Sarah Whitfield', first: 'Sarah', initials: 'SW',
   business: 'Whitfield Tutoring', email: 'sarah@whitfieldtutoring.co.uk',
-  card: 'Visa ending 4417', renews: '2026-10-14', term: 'Autumn 2026',
+  card: 'Visa ending 4417', renews: '2026-10-14',
 };
 
 // The demo's fixed "now": Monday 14 September 2026, 16:10 — mid-way through

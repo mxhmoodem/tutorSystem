@@ -149,7 +149,7 @@
 </script>
 
 <!-- Student-tier single sources of truth (§1–§7): canonical principal, enrolments,
-     grade model, rollup metrics, teacher resolution + active term. Loads after the
+     grade model, rollup metrics + teacher resolution. Loads after the
      mocks + allAcesGrades (reads them) and before every student screen (StudentDashboard,
      Reports, Settings) which resolve identity/subjects/grades/numbers through it. -->
 <script type="text/babel" src="studentData.jsx"></script>
@@ -283,31 +283,6 @@ const buildCrumbs = (role, page) => {
   if (!sub && section && Array.isArray(item.sub)) sub = item.sub.find(s => s.id === `${parentId}:${section}`);
   if (sub) crumbs.push({ label: sub.label, page: sub.id });
   return crumbs;
-};
-
-// Format an ISO date (yyyy-mm-dd) as a short "6 Jan 2026" for the term tooltip.
-const fmtTermDate = (iso) => {
-  if (!iso) return '';
-  const [y, m, d] = String(iso).split('-').map(Number);
-  if (!y || !m || !d) return iso;
-  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${d} ${months[m - 1]} ${y}`;
-};
-
-// The header term indicator shows whichever academic term is running *today*.
-// Admins configure the whole term schedule in Settings → Centre; we resolve the
-// current term from today's date here, so it switches automatically as each new
-// term begins (no manual flip). It's a centre-wide value, so we read the admin
-// centre block from the settings store directly (localStorage isn't reactive
-// across hook instances; reading on each render keeps it fresh on navigation).
-const readTermIndicator = () => {
-  try {
-    const blob = JSON.parse(localStorage.getItem('settings_store_v1') || '{}');
-    const c = (blob.admin && blob.admin.centre) || {};
-    const { term, status } = resolveActiveTerm(getCentreTerms(c));
-    if (term) return { name: term.name || 'Untitled term', start: term.start || '', end: term.end || '', status };
-  } catch (e) {}
-  return { name: 'No term set', start: '', end: '', status: 'none' };
 };
 
 // Account chip in the header's top-right cluster (moved out of the sidebar).
@@ -466,17 +441,6 @@ const TopBar = ({ view, page, comms, onNavigate, collapsed, onToggleSidebar, ide
     onClick: c.page ? () => onNavigate(view, c.page) : null,
   }));
   const crumbs = [...navCrumbs, ...usePageTrailValue()];
-  const term = readTermIndicator();
-  const termRange = term.start && term.end
-    ? `${fmtTermDate(term.start)} – ${fmtTermDate(term.end)}` : '';
-  // Dot + tooltip reflect whether the resolved term is running now, still to
-  // come, or already finished.
-  const termDot = term.status === 'active' ? '#16A34A'
-    : term.status === 'upcoming' ? '#D97706' : '#9CA3AF';
-  const periodTitle = term.status === 'active' ? (termRange ? `Current term · ${termRange}` : 'Current term')
-    : term.status === 'upcoming' ? (term.start ? `Upcoming · starts ${fmtTermDate(term.start)}` : 'Upcoming term')
-    : term.status === 'ended' ? (termRange ? `Most recent term · ${termRange}` : 'Most recent term')
-    : 'No term scheduled';
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 6,
@@ -514,13 +478,6 @@ const TopBar = ({ view, page, comms, onNavigate, collapsed, onToggleSidebar, ide
 
       {/* The active-centre chip used to sit here. The centre is now named only at
           the foot of the sidebar (CentreSwitcher), so the header doesn't repeat it. */}
-
-      {/* Term indicator — the term running today (auto-resolved from the centre's
-          term schedule); status colours the dot, date range shows on hover. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} title={periodTitle}>
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: termDot }} />
-        <span style={{ fontSize: 12, color: '#6B7280' }}>{term.name}</span>
-      </div>
 
       {/* Right-hand action cluster: [Viewing-as ·] Settings · Notifications · Account. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 4 }}>

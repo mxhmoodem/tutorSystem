@@ -3,7 +3,7 @@
 // ══════════════════════════════════════════════════════════════
 
 // Identity, enrolments (subjects/teachers/predicted grades), rollup metrics, the
-// grade model and the active term all come from the student SoT
+// grade model and the register clock all come from the student SoT
 // (studentData.jsx → window.allAcesStudent), loaded before this file. Homework lives
 // in Homework.jsx (StudentHomework); reports come from the shared reports store
 // (Reports.jsx, window.StudentReports). The Overview's ranked "Up next" pools the
@@ -74,7 +74,7 @@ const stuRelDay = (ms, nowMs) => {
 // A month the pupil can page through, opening on today's month (register clock).
 const useStudentMonth = () => {
   const K = window.allAcesStudent;
-  const cal = K.activeTerm.calendar;
+  const cal = K.clock.calendar;
   const [ym, setYm] = React.useState({ y: cal.y, m: cal.m });
   const month = K.monthModel(ym.y, ym.m);
   const step = (n) => setYm(p => { const d = new Date(p.y, p.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
@@ -244,7 +244,7 @@ const StudentUpNext = ({ items, onNav, onOpenSession }) => {
 // ─── Dashboard right rail — identity · calendar · announcements ─────────────────
 const StudentOverviewRail = ({ K, cs, enrolments, comms, onNav, onOpenSession }) => {
   const m = useStudentMonth();
-  const [selectedDay, setSelectedDay] = React.useState(K.activeTerm.calendar.today);
+  const [selectedDay, setSelectedDay] = React.useState(K.clock.calendar.today);
   const subjColor = (name) => { const e = K.getEnrolment(name); return e ? e.subjectColor : DS.accent; };
   const dayItems = m.byDay[selectedDay] || [];
 
@@ -320,7 +320,7 @@ const StudentOverviewRail = ({ K, cs, enrolments, comms, onNav, onOpenSession })
 };
 
 const StudentOverview = ({ onNav, comms }) => {
-  // §1–§7: identity, subjects, grades, numbers and term all come from the one
+  // §1–§7: identity, subjects, grades and numbers all come from the one
   // student SoT — nothing on this screen is re-hardcoded.
   const K  = window.allAcesStudent;
   const cs = K.currentStudent;
@@ -328,8 +328,8 @@ const StudentOverview = ({ onNav, comms }) => {
   const hwSummary   = K.metrics.homeworkSummary();
   const pendingHw   = hwSummary.pending;
   const urgentCount = hwSummary.urgentCount;
-  const avgScore    = K.metrics.termAverage();            // latest results, all classes
-  const termTrend   = K.metrics.termTrendDelta();          // computed, not decorative
+  const avgScore    = K.metrics.latestAverage();            // latest results, all classes
+  const scoreTrend  = K.metrics.trendDelta();          // computed, not decorative
   const attendance  = K.metrics.attendanceOverall();       // from the registers
   const now         = K.now();
   const reportsStore = useReportsStore();
@@ -403,7 +403,7 @@ const StudentOverview = ({ onNav, comms }) => {
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:32 }}>
           <div style={{ maxWidth:560 }}>
             <div style={{ fontSize:11, fontWeight:700, color:'rgba(255,255,255,0.78)', letterSpacing:'1.5px', marginBottom:14 }}>
-              {[cs.yearGroup, K.activeTerm.banner].filter(Boolean).join(' · ').toUpperCase()}
+              {String(cs.yearGroup || '').toUpperCase()}
             </div>
             <h1 style={{ fontSize:38, fontWeight:800, color:'#fff', margin:'0 0 10px', letterSpacing:'-1px', lineHeight:1.05 }}>
               {greeting}, {cs.displayName}
@@ -431,7 +431,7 @@ const StudentOverview = ({ onNav, comms }) => {
               changes with what the pupil does (the third spans the bottom row) */}
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
             {heroStat('Average result', avgScore == null ? '—' : K.formatAttainment(avgScore),
-              avgScore == null ? 'No results published yet' : termTrend == null ? 'Latest results · all classes' : `${termTrend >= 0 ? '+' : ''}${termTrend}% vs last · all classes`)}
+              avgScore == null ? 'No results published yet' : scoreTrend == null ? 'Latest results · all classes' : `${scoreTrend >= 0 ? '+' : ''}${scoreTrend}% vs last · all classes`)}
             {heroStat('Attendance', attendance == null ? '—' : `${attendance}%`, attendance == null ? 'No registers yet' : 'Last 6 weeks · all classes')}
             <div style={{ gridColumn:'1 / -1' }}>{heroStat('Homework due', pendingHw.length, overdueN ? `${overdueN} overdue` : urgentCount ? `${urgentCount} due today` : 'None urgent')}</div>
           </div>

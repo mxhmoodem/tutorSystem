@@ -153,13 +153,12 @@ Everything people see outside the app, or instead of it. **One place to preview 
 | `SearchInput` | [:1775](shared.jsx#L1775) | value, onChange, placeholder | |
 | `CentreSwitcher` | [:509](shared.jsx#L509) | centre, centres, onSwitchCentre, planUsage | sidebar bottom |
 | `Sidebar` / `NavItem` / `SubNavItem` | [:626](shared.jsx#L626) | role, active, badges, collapsed, accountOwner, centre… | dropdown nav + flyouts |
-| Term helpers `getCentreTerms`, `resolveActiveTerm`, `termStatus`, `termTodayISO` | [:1908-1942](shared.jsx#L1908) | | active-term resolution (migrates legacy single-term fields) |
 | **Table stack:** `Table`, `TableRow`, `TBodyRow`, `TablePagination`, `PagerBtn`, `SortChevron`, `RowActionsMenu`, `Checkbox` | [:1105-1445](shared.jsx#L1105) | col-defs | pagination/sort/kebab-menu system |
 | **Charts:** `Sparkline`, `LineChart`, `BarChart`, `ChartTooltip`, `RC`, `ScorePill` | [:1445-1594](shared.jsx#L1445) | | Recharts wrappers |
 | **Forms:** `Modal`, `Field`, `Input`, `Textarea`, `Select`, `Segmented`, `Checkbox`, `Toggle` (`{on}` presentational) | [:1594-1896](shared.jsx#L1594) | | shared inputs |
 | **Misc:** `EmptyState`, `Divider`, `CustomiseModal`, `useDashboardPrefs`, `shadeColor` | [:1796-1885](shared.jsx#L1796) | | dashboard customise + empty states |
 
-Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFrame, Page, Icon, Badge, StatusPill, Avatar, KPICard, StatCard, shadeColor, Sidebar, PageHeader, Btn, Card, Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId, Modal, Field, Input, Textarea, Select, Segmented, SearchInput, EmptyState, useDashboardPrefs, CustomiseModal, Toggle, termTodayISO, getCentreTerms, termStatus, resolveActiveTerm`. (Note: `KPICard`, `StatCard`, `CentreSwitcher` are used internally but **not** in this window export — available by lexical global only.)
+Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFrame, Page, Icon, Badge, StatusPill, Avatar, KPICard, StatCard, shadeColor, Sidebar, PageHeader, Btn, Card, Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId, Modal, Field, Input, Textarea, Select, Segmented, SearchInput, EmptyState, useDashboardPrefs, CustomiseModal, Toggle`. (Note: `KPICard`, `StatCard`, `CentreSwitcher` are used internally but **not** in this window export — available by lexical global only.)
 
 ### Selector / SoT layers (not components, but shared logic)
 | Module | Global | File |
@@ -267,7 +266,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 - **Note:** tracker cells are keyed by **student name**, like the register.
 
 ### Settings
-- **Today:** Per-role tabbed settings for staff (`settings_store_v1`): shared Account/Notifications/Appearance + one role-specific tab (Platform/Centre/Teaching). Pupils get **one page with no tabs** (`StudentSettingsPage`, decision #61): read-only account, change PIN/password, in-app notification topics (`klasio.studentNotifPrefs.v1`, obeyed by the bell) and a subject access request (`klasio.dataRequests.v1`, 13+, decision #62). Centre tab also has **Pupil privacy** — class averages, rank and its minimum age (`admin.privacy`, read by `window.allAcesPrivacy()`, decision #59). Centre tab owns the term schedule, live accent (`window.__setAccent`), **Teaching defaults** (decision #53) and **What pupils see** — percentage / indicative grade / both (decision #54). The teacher's Teaching tab is **When I can teach** (availability + blackout dates, decision #55), their alerts, and a read-only view of the centre's homework defaults — the old grading-scale and working-hours fields are gone. Dual Admin/Teacher view switch lives here.
+- **Today:** Per-role tabbed settings for staff (`settings_store_v1`): shared Account/Notifications/Appearance + one role-specific tab (Platform/Centre/Teaching). Pupils get **one page with no tabs** (`StudentSettingsPage`, decision #61): read-only account, change PIN/password, in-app notification topics (`klasio.studentNotifPrefs.v1`, obeyed by the bell) and a subject access request (`klasio.dataRequests.v1`, 13+, decision #62). Centre tab also has **Pupil privacy** — class averages, rank and its minimum age (`admin.privacy`, read by `window.allAcesPrivacy()`, decision #59). Centre tab owns the live accent (`window.__setAccent`), **Teaching defaults** (decision #53) and **What pupils see** — percentage / indicative grade / both (decision #54). The teacher's Teaching tab is **When I can teach** (availability + blackout dates, decision #55), their alerts, and a read-only view of the centre's homework defaults — the old grading-scale and working-hours fields are gone. Dual Admin/Teacher view switch lives here.
 - **Pages:** `SettingsPage` + tab components.
 - **Roles:** all. Plans/Billing & Storage **moved out** of Settings to Account tier.
 
@@ -306,7 +305,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | `teacherMetrics.getMyClasses/getMyStudents/getMetrics/getToMark/queryStudents/getAtRiskStudents` | [teacherMetrics.jsx](teacherMetrics.jsx) | render | **Teacher rollups via class-assignment JOIN.** At-risk **85/60** + declining **attainment** trend (from results). | reads `admin_store_v4`, `window.allAcesHomework`, `window.allAcesScores` | ✅ |
 | `allAcesScores.getStudentScoreSeries/attainmentSeries/homeworkSeries/classAssessments/classAttainment` + `createAssessment/recordResults/setPublished` | [assessments.jsx](assessments.jsx) | render / Progress tab | **THE score selector** — attainment (results) and homework (marked work) as two series; null when a pupil has no results | `klasio.assessments.v1` (seeded from `SEED_ATTAINMENT_BASELINE`), tracker columns that count as assessments (`tutoros.tracking.v1`), `homework_store_v9` | ✅ |
 | `allAcesGrades.scaleFor/pctToGrade/gradesFor/toneForGrade` | [teacherGrades.jsx](teacherGrades.jsx) | render | grade taxonomy resolution | in-module `GRADE_SCALES` | ✅ |
-| `allAcesStudent.metrics.termAverage/attendanceOverall/homeworkSummary/resultsSummary`, `getContinueHomework`, `resolveTeacher`, `formatGrade`, `formatAttainment` | [studentData.jsx](studentData.jsx) | render | **Student rollups** — per-class scores are the pupil's **published** results; `formatAttainment` applies the centre's pupil grade display | `allAcesScores`, `homework_store_v9` | ✅ |
+| `allAcesStudent.metrics.latestAverage/attendanceOverall/homeworkSummary/resultsSummary`, `getContinueHomework`, `resolveTeacher`, `formatGrade`, `formatAttainment` | [studentData.jsx](studentData.jsx) | render | **Student rollups** — per-class scores are the pupil's **published** results; `formatAttainment` applies the centre's pupil grade display | `allAcesScores`, `homework_store_v9` | ✅ |
 | `permissions.canRevokeRole/canGrantRole/isAccountOwner/adminCount/membersForCentre` | [permissions.jsx](permissions.jsx) | Team page mutations | role guardrails → `{ok,reason}` | `ONB_MEMBERSHIPS` | ✅ |
 | `allAcesCovers.classCover(cls, subjects)` / `canChangeBackground(actor, cls)`; store `setClassBackground(classId, selection, actor)` | [classCovers.jsx](classCovers.jsx), [AdminPages.jsx](AdminPages.jsx) | render / Change background → Save | **A class's background** — resolves the stored choice or derives it from the subject (per class id); the write validates against the registry and allows an admin any class, a teacher only their own | `admin_store_v4` class `coverPresetId` / `coverIconId` | ✅ |
 
@@ -319,7 +318,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | `usePlansStore` / plan codes | Plans.jsx | `tutoros.plans.v1` / `tutoros.plancodes.v1` | catalogue + override-code CRUD/redeem |
 | `usePlatformTrialStore` | Plans.jsx | `tutoros.trial.v1` | free trial per audience `{ centre, solo }` (enabled/days/planId/requireCard/onEnd); an old flat blob reads as the centre offer |
 | `useReportsStore` | Reports.jsx | `reports_store_v2` | report CRUD, config, templates |
-| `useSettingsStore` | Settings.jsx | `settings_store_v1` | per-role staff settings, centre terms, centre `teachingDefaults` + `pupilGradeDisplay`, `admin.privacy` (pupil privacy flags) |
+| `useSettingsStore` | Settings.jsx | `settings_store_v1` | per-role staff settings, centre `teachingDefaults` + `pupilGradeDisplay`, `admin.privacy` (pupil privacy flags) |
 | Pupil notification topics | Settings.jsx | `klasio.studentNotifPrefs.v1` | per pupil: homeworkDue / marksReleased / announcements / messages (in-app; under-13 default off) |
 | Pupil data requests | Settings.jsx | `klasio.dataRequests.v1` | pupil-filed SARs (`window.allAcesDataRequests`); admin bell item + owner DSAR queue |
 | Teacher My Classes view | TeacherPages.jsx | `klasio.teacherClasses.view` | per-device list/grid preference |
@@ -352,7 +351,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | `window.__registerSession` / `__classPrefill` / `__classesPane` / `__classTab` | TeacherDashboard, ClassRequests, AdminDashboard, TeacherPages | deep links | open one session's register / create-class prefilled from a request / the Classes Requests view / a class-detail tab |
 | `window.__setAccent/__getAccent` | [:444](index.html#L444) | Settings→Appearance | live accent bridge |
 | `window.__setCentre/__getCentre` | [:460](index.html#L460) | sidebar switcher | active centre |
-| `buildCrumbs`, `readTermIndicator`, `normalizePage` | [:161](index.html#L161)/[:205](index.html#L205)/[:520](index.html#L520) | render | breadcrumbs, term chip, page normalisation |
+| `buildCrumbs`, `normalizePage` | [:161](index.html#L161)/[:520](index.html#L520) | render | breadcrumbs, page normalisation |
 
 **Metric-computing functions (every independent count of the "same" number) — see §7.**
 
@@ -450,10 +449,7 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 - **Teacher names reused as SA account owners:** `David Park`, `Marcus Webb`, `Priya Nair`, `Helen Yoo`, `Aisha Begum`, `Grace Okonkwo` all appear both as `bm`/roster teachers **and** as owners of unrelated platform accounts in `SA_ACCOUNTS` — cosmetically confusing across the superadmin/tenant boundary.
 - **Dr. Hannah Owens / Dr. Owens** (student homework/sessions teacher for Chemistry) does not exist in the roster or enrolments (studentData resolves Chemistry → "Mr. David Park"). Divergent.
 
-### Term / active-term context
-- **Header chip** ([index.html:205](index.html#L205)): `readTermIndicator` reads `settings_store_v1` admin.centre terms → `resolveActiveTerm(getCentreTerms(c))` (date-driven, real).
-- **Teacher** (`teacherMetrics.getCurrentTerm` [teacherMetrics.jsx:48](teacherMetrics.jsx#L48)): tries `window.readTermIndicator` — **but `readTermIndicator` is a local const in index.html, never assigned to `window`** — so it **always falls back** to hardcoded `{id:'summer-2026', name:'Summer Term 2026'}`.
-- **Student** (`allAcesStudent.activeTerm` [studentData.jsx:43](studentData.jsx#L43)): hardcoded "Summer Term · Week 2" + an April 2026 calendar with demo "today = 23 Apr".
+### Clock context
 - **Homework** dates are relative to real `new Date()` (evergreen), while **comms** anchors "today" to `2026-06-18` and **timesheets** to late June 2026, and **student** to April 2026. Four different "today"s.
 
 ---
@@ -461,7 +457,6 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 ## 8. Gaps, Dangling References & TODOs
 
 ### Referenced but missing
-- **`window.readTermIndicator`** consumed by `teacherMetrics.getCurrentTerm` is never defined on `window` → silent fallback (see §7).
 - **Parent/guardian portal & role:** `ParentPortal.jsx` exists only under `design_extract/` and is not loaded; `parentNotification`/`parentPortal` are future flags; `SA_ROLE_COUNTS.parent` is counted but has no views.
 - **Timesheet `approvedBy: 'a1'`** and **`centreId: 'centre-001'`** ([timesheets.mock:22](mocks/timesheets.mock.jsx#L22)) reference an admin id and centre id that exist nowhere else (roster admins are keyed by email; the tenant is `bm`).
 - **`design_extract/` tree** (old `AllAces.html`, `tweaks-panel.jsx`, per-role `.jsx`, `chat1.md`, a binary `design`/`design.gz`) is legacy snapshot, unreferenced by the app.
@@ -531,4 +526,4 @@ Three left, all on dashboards: [AdminDashboard.jsx:478](AdminDashboard.jsx#L478)
 
 4. **Brand and theming are split-brained.** "All Aces" (UI) vs "tutoros" (every storage key, synthetic email, bucket) plus two default accents (`#4F46E5` code vs `#43b190` tweaks/student) and raw hexes inline — a rename or re-theme touches dozens of scattered literals.
 
-5. **Term/context and "today" have no single source.** The header reads real term config, but teacher term silently dead-falls to a hardcoded value (broken `window.readTermIndicator` reference), and student/comms/timesheet/homework each anchor a different "today" (April vs June 2026 vs real clock). Time-relative UI won't reconcile.
+5. **"Today" has no single source.** Student/comms/timesheet/homework each anchor a different "today" (April vs June 2026 vs real clock). Time-relative UI won't reconcile.

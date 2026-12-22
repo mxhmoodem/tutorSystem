@@ -34,7 +34,7 @@ Where this prompt disagrees with those documents, they win: stop and say so.
 ## 2. Starting state
 
 Confirm in Step 0 that Phases 0–3 are complete:
-- sessions are generated per term;
+- sessions are generated up to each schedule's `effective_to`, skipping centre closures;
 - `attendance_records` exists with its policies, but nothing writes to it yet;
 - the teacher hero's "on leave" and "register overdue" states are wired but empty.
 

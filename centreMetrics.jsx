@@ -9,7 +9,7 @@
 //
 //  Frontend-only. Reads the localStorage stores non-reactively on each call:
 //  localStorage isn't reactive across hook instances, so reading per-render keeps
-//  values fresh on navigation (same pattern as readTermIndicator in index.html).
+//  values fresh on navigation.
 //
 //  ── TENANT BOUNDARY (§9) ──────────────────────────────────────────────────
 //  Every CENTRE-scoped selector takes a centreId and returns only that centre's

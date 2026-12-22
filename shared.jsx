@@ -2361,52 +2361,6 @@ const Toggle = ({ on }) => (
   </span>
 );
 
-// ─── Academic terms ──────────────────────────────────────────────────────────
-// Centres define a schedule of academic terms (Autumn/Spring/Summer, etc.) in
-// Settings → Centre. Terms are distinct from invoicing. The "current" term is
-// resolved from today's date so the header indicator switches automatically
-// when a new term begins. Shared by the header (index.html) and Settings.jsx.
-// Distinct name (TeacherDashboard.jsx already owns a global `TODAY_ISO` string).
-const termTodayISO = () => new Date().toISOString().slice(0, 10);
-
-// Normalise a centre settings block into a term list, migrating the legacy
-// single term/termStart/termEnd fields when no `terms` array exists yet.
-const getCentreTerms = (centre) => {
-  const c = centre || {};
-  let terms = Array.isArray(c.terms) ? c.terms.filter(Boolean) : [];
-  if (!terms.length && c.term) {
-    terms = [{ id: 't_legacy', name: c.term, start: c.termStart || '', end: c.termEnd || '' }];
-  }
-  return terms;
-};
-
-// Classify a single term relative to `today`: running now / yet to start /
-// finished / incomplete dates.
-const termStatus = (t, today) => {
-  const d = today || termTodayISO();
-  if (!t) return 'draft';
-  if (t.start && t.end && t.start <= d && d <= t.end) return 'active';
-  if (t.start && t.start > d) return 'upcoming';
-  if (t.end && t.end < d) return 'ended';
-  return 'draft';
-};
-
-// Pick the term that applies on `today`: the one running now, else the next
-// upcoming, else the most recently ended. Returns { term, status }.
-const resolveActiveTerm = (terms, today) => {
-  const d = today || termTodayISO();
-  const list = (terms || []).filter(t => t && (t.name || t.start || t.end));
-  const active = list.find(t => termStatus(t, d) === 'active');
-  if (active) return { term: active, status: 'active' };
-  const upcoming = list.filter(t => t.start && t.start > d)
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
-  if (upcoming) return { term: upcoming, status: 'upcoming' };
-  const past = list.filter(t => t.end && t.end < d)
-    .sort((a, b) => b.end.localeCompare(a.end))[0];
-  if (past) return { term: past, status: 'ended' };
-  return { term: list[0] || null, status: 'none' };
-};
-
 // ─── Popover (generic anchored) ──────────────────────────────────────────────────
 // A lightweight popover positioned off an anchor element (passed as a ref). The
 // consumer owns `open` and renders its own trigger. Uses fixed positioning so it
@@ -2732,5 +2686,4 @@ Object.assign(window, {
   Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId,
   Modal, Field, Input, Textarea, Select, Segmented, TabNav, TabBtn, SearchInput, EmptyState,
   useDashboardPrefs, CustomiseModal, Toggle, Popover, SlideOver, Combobox,
-  termTodayISO, getCentreTerms, termStatus, resolveActiveTerm,
 });

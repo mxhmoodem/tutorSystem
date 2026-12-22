@@ -1912,7 +1912,7 @@ const TeacherAttendancePage = () => {
                     {focusRate.pct == null ? '—' : `${focusRate.pct}%`}
                   </div>
                   <div style={{ fontSize:12, color:DS.muted, marginTop:4, marginBottom:16 }}>
-                    This term · {focusClass ? focusClass.group : ''}
+                    All sessions · {focusClass ? focusClass.group : ''}
                   </div>
                   <div style={{ height:6, background:DS.surface, borderRadius:3, overflow:'hidden', marginBottom:12 }}>
                     <div style={{ width:`${focusRate.pct || 0}%`, height:'100%', background:DS.success, borderRadius:3 }} />

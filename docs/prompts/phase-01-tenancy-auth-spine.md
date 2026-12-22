@@ -260,7 +260,7 @@ Follow the vertical-slice order: migrations → RLS → triggers and RPCs → vi
 ## 8. Part 1C — Web
 
 1. **Sentry**, env-gated.
-2. **`AppProvider`** with exactly the seven globals (CLAUDE.md §8). The access token lives in memory only, and a page load calls `POST /v1/auth/refresh`. Hand the token to supabase-js (for example, its `accessToken` option) and to Realtime. Record the mechanism in Decisions.
+2. **`AppProvider`** with exactly the six globals (CLAUDE.md §8). The access token lives in memory only, and a page load calls `POST /v1/auth/refresh`. Hand the token to supabase-js (for example, its `accessToken` option) and to Realtime. Record the mechanism in Decisions.
 3. **CSP:** add the Supabase project origins to `connect-src` in `vercel.json`.
 4. **Navigation:**
    - `NAV_CONFIG` with stable page ids taken from the prototype;

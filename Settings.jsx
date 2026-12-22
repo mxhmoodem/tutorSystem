@@ -4,7 +4,7 @@
 //  "Notifications", "Appearance") are common to every staff role; the final
 //  tab is role-specific:
 //    superadmin → Platform Defaults   (new-centre defaults, billing, retention)
-//    admin      → Centre              (centre profile, branding, term, invoicing,
+//    admin      → Centre              (centre profile, branding, invoicing,
 //                                      pupil privacy)
 //    teacher    → Teaching            (alerts, teaching availability)
 //  A pupil gets ONE page with no tabs (StudentSettingsPage, decision #61):
@@ -38,6 +38,11 @@ function setLoad() {
       out[role][section] = { ...seed[role][section], ...((raw[role] || {})[section] || {}) };
     });
   });
+  // The centre term schedule was removed; drop it (and the older single-term
+  // fields) from saved blobs so nothing reads a stale term back.
+  if (out.admin && out.admin.centre) {
+    ['terms', 'term', 'termStart', 'termEnd'].forEach(k => { delete out.admin.centre[k]; });
+  }
   return out;
 }
 function setSave(store) {
@@ -541,74 +546,6 @@ const PlatformTab = ({ data, set, wide }) => {
   return <SplitLayout wide={wide} left={support} right={<>{defaults}{billing}</>} />;
 };
 
-// Small status pill for a term row (resolved from today's date).
-const TermStatusPill = ({ status }) => {
-  const map = {
-    active:   { variant: 'success', label: 'Active now' },
-    upcoming: { variant: 'info',    label: 'Upcoming' },
-    ended:    { variant: 'default', label: 'Ended' },
-    draft:    { variant: 'warning', label: 'Set dates' },
-  };
-  const m = map[status] || map.draft;
-  return <Badge variant={m.variant}>{m.label}</Badge>;
-};
-
-// Academic-term schedule editor — a repeatable list of named terms with
-// start/end dates. The header indicator (index.html) auto-selects whichever
-// term covers today, so admins configure the year once and each term applies
-// on its own start date without anyone flipping a switch.
-const TERM_COLS = 'minmax(0,1fr) 136px 136px 92px 30px';
-const TermsEditor = ({ terms, onChange }) => {
-  const today = termTodayISO();
-  const list = terms || [];
-  const newId = () => 't_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const patch = (id, key, value) =>
-    onChange(list.map(t => (t.id === id ? { ...t, [key]: value } : t)));
-  const remove = (id) => onChange(list.filter(t => t.id !== id));
-  const add = () => onChange([...list, { id: newId(), name: '', start: '', end: '' }]);
-
-  const colLabel = { fontSize: 12, fontWeight: 600, color: DS.sub };
-  return (
-    <div>
-      {list.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: TERM_COLS, gap: 12, padding: '6px 0 4px' }}>
-          <span style={colLabel}>Term name</span>
-          <span style={colLabel}>Starts</span>
-          <span style={colLabel}>Ends</span>
-          <span style={colLabel}>Status</span>
-          <span />
-        </div>
-      )}
-      {list.map((t, i) => (
-        <div key={t.id} style={{
-          display: 'grid', gridTemplateColumns: TERM_COLS, gap: 12, alignItems: 'center',
-          padding: '8px 0', borderTop: i === 0 ? 'none' : `1px solid ${DS.border}`,
-        }}>
-          <Input value={t.name || ''} placeholder="Autumn Term 2026"
-            onChange={e => patch(t.id, 'name', e.target.value)} />
-          <Input type="date" value={t.start || ''} onChange={e => patch(t.id, 'start', e.target.value)} />
-          <Input type="date" value={t.end || ''} onChange={e => patch(t.id, 'end', e.target.value)} />
-          <TermStatusPill status={termStatus(t, today)} />
-          <button type="button" onClick={() => remove(t.id)} title="Remove term" style={{
-            background: 'none', border: 'none', cursor: 'pointer', color: DS.faint,
-            padding: 6, borderRadius: 7, display: 'flex', justifySelf: 'center',
-          }}>
-            <Icon name="trash" size={15} />
-          </button>
-        </div>
-      ))}
-      {list.length === 0 && (
-        <div style={{ fontSize: 12.5, color: DS.muted, padding: '10px 0' }}>
-          No terms set yet — add your first one below.
-        </div>
-      )}
-      <div style={{ paddingTop: 14 }}>
-        <Btn variant="secondary" small icon="plus" onClick={add}>Add term</Btn>
-      </div>
-    </div>
-  );
-};
-
 // Working hours & pay — centre pay policy (lives in the timesheet store config so the
 // derived timesheet recomputes live) + per-teacher employment type / hourly rate (on the
 // admin store teacher records). Both feed the timesheet pay-eligibility rules.
@@ -678,7 +615,7 @@ const WorkingHoursPaySection = () => {
   );
 };
 
-// Admin → Centre (centre profile, branding, term schedule, invoicing defaults)
+// Admin → Centre (centre profile, branding, invoicing defaults)
 const CentreTab = ({ data, set, wide }) => {
   const c = data.centre || {};
 
@@ -687,7 +624,7 @@ const CentreTab = ({ data, set, wide }) => {
   // read everywhere via centreMetrics.getCentreProfile. Editing it HERE is the
   // only editor — writes go to the subscription store, so the topbar chip,
   // sidebar switcher, invoice header and report PDFs all update at once.
-  // (Term schedule + invoicing defaults below stay centre-config in settings.)
+  // (Invoicing defaults below stay centre-config in settings.)
   const sub = window.useSubscriptionStore ? window.useSubscriptionStore() : null;
   const activeCentreId = window.__getCentre ? window.__getCentre() : ((window.ONB_CENTRE && window.ONB_CENTRE.id) || 'bm');
   const profile = window.centreMetrics ? window.centreMetrics.getCentreProfile(activeCentreId) : {};
@@ -771,15 +708,6 @@ const CentreTab = ({ data, set, wide }) => {
       </div>
     </SettingsSection>
   );
-  const termsCard = (
-    <SettingsSection
-      title="Academic terms"
-      subtitle="Set your term dates once — the header shows whichever term is running today and switches automatically as each begins"
-      icon="calendar"
-    >
-      <TermsEditor terms={getCentreTerms(c)} onChange={next => set('centre', 'terms', next)} />
-    </SettingsSection>
-  );
   const invoicingCard = (
     <SettingsSection title="Invoicing" subtitle="Defaults applied to new invoices" icon="invoice">
       <SetGrid>
@@ -858,7 +786,7 @@ const CentreTab = ({ data, set, wide }) => {
       <SplitLayout
         wide={wide}
         left={<>{logoCard}{colourCard}</>}
-        right={<>{setupCard}{profileCard}{termsCard}{teachingCard}{pupilCard}<PupilPrivacyCard data={data} set={set} />{invoicingCard}</>}
+        right={<>{setupCard}{profileCard}{teachingCard}{pupilCard}<PupilPrivacyCard data={data} set={set} />{invoicingCard}</>}
       />
       {/* Working hours & pay — drives the derived staff timesheet (Staff › Timesheets).
           Kept full-width below the split: the teacher rows need the horizontal room. */}
@@ -1386,7 +1314,7 @@ const BillingTab = () => {
   const pm = sub.paymentMethod || null;
   const pmExpiry = pm ? `${String(pm.expMonth).padStart(2, '0')}/${String(pm.expYear).slice(-2)}` : '';
   // Expiry warning: a card that lapses silently becomes a failed renewal, then
-  // dunning, then a suspended centre mid-term. Warn from the month before.
+  // dunning, then a suspended centre. Warn from the month before.
   const pmWarn = (() => {
     if (!pm) return null;
     const now = new Date();

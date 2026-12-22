@@ -413,7 +413,7 @@ const TeacherDashboard = () => {
   // deep-links. No new data — presentation hints only.
   const kpis = [
     { label: 'My students',    value: String(myStudents), sub: `across ${tmMetrics ? tmMetrics.activeClasses : ''} classes`.trim(), page: 'students' },
-    { label: 'HW completion',  value: `${hwCompletion}%`,  sub: 'this term', pct: hwCompletion, page: 'homework' },
+    { label: 'HW completion',  value: `${hwCompletion}%`,  sub: 'across your students', pct: hwCompletion, page: 'homework' },
     { label: 'Avg attendance', value: tmMetrics ? `${tmMetrics.avgAttendance}%` : '—', sub: tmMetrics ? 'across your students' : 'awaiting register', pct: tmMetrics ? tmMetrics.avgAttendance : null, page: 'attendance' },
     { label: 'Active classes', value: String(tmMetrics ? tmMetrics.activeClasses : activeAssignments), sub: `${tmMetrics ? tmMetrics.enrolments : ''} enrolments`.trim(), page: 'classes' },
   ];

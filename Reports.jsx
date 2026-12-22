@@ -3304,7 +3304,7 @@ const AdminReportsConfig = ({ section }) => {
           tone: overdue ? DS.danger : undefined, onClick: () => pickView('due_overdue'), hint: 'Show the overdue worklist' },
         { label: 'Drafts', value: drafts.length, sub: 'awaiting completion',
           tone: drafts.length ? DS.warning : undefined, onClick: () => pickView('draft') },
-        { label: 'Published', value: pub.length, sub: 'reports this term', onClick: () => pickView('published') },
+        { label: 'Published', value: pub.length, sub: 'reports shared', onClick: () => pickView('published') },
         { label: 'Read by students', value: `${pub.length - unread}/${pub.length}`,
           sub: unread ? `${unread} not yet read` : 'all acknowledged', onClick: () => pickView('unread') },
         { label: 'Students covered', value: `${covered}/${studentCount}`, sub: 'have at least one report' },
@@ -3351,7 +3351,7 @@ const AdminAnalyticsPage = () => {
       <PageHeader title="Analytics" subtitle="Centre-wide figures and exports — progress, attendance, homework, reporting activity and finance" />
       <StatBand style={{ marginBottom: 20 }} stats={[
         { label: 'Average score', value: avg(students, 'score') + '%', sub: `${students.length} students` },
-        { label: 'Average attendance', value: avg(students, 'attendance') + '%', sub: 'this term' },
+        { label: 'Average attendance', value: avg(students, 'attendance') + '%', sub: 'across all students' },
         { label: 'At-risk students', value: atRisk.length, sub: 'need support', tone: atRisk.length ? DS.danger : DS.success },
         { label: 'Outstanding fees', value: money(f.outstanding), sub: `${f.overdueCount} overdue · from the invoice ledger`, tone: f.overdueCount ? DS.warning : undefined },
       ]} />

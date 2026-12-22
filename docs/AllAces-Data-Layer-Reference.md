@@ -10,6 +10,8 @@
 
 ---
 
+> **v5 · December 2026 no academic terms** (plan decision #83). There is no term model: `terms`, `term_breaks`, `classes.term_id` and `set_active_term` are gone, and no screen shows a current term. A schedule's required `class_schedules.effective_to` is the session-generation horizon, and holidays are centre-wide date ranges in the new **`centre_closures`**, which `regenerate_sessions` skips.
+
 > **v5 · December 2026 audit rulings** (plan decisions #64–#71; `docs/AUDIT-REPORT.md` §7.1).
 > - **Sessions (#64):** the browser holds a short-lived access token in memory only. The refresh token is an HttpOnly `__Host-` cookie on the API, exchanged at the new `POST /v1/auth/refresh` and revoked at `POST /v1/auth/logout`.
 > - **Messages are immutable (#65):** `messages.edited_at` is gone and nobody can UPDATE a message. A class post's or comment's body can't change either (soft delete only).
@@ -19,7 +21,7 @@
 > - **What pupils see of staff (#69):** the new `my_staff()`, covering the teachers and cover teachers of the pupil's classes, and the staff members of the pupil's own conversations.
 > - **Homework attempts count on submit (#70).**
 > - **Platform owner needs two-factor (#71):** `is_superadmin()` requires an AAL2 session.
-> - **Also new:** `centre_risk_settings` (typed at-risk thresholds), `export_timesheets` (the only path to `exported`), `POST /v1/invites/:token/accept`, `invoices.pdf_file_id`, `rate_limit_counters` (the Postgres rate-limit store for public endpoints, decision #14). `set_active_term` is audited. Helpers live in the `private` schema. Session generation is bounded by the class's term.
+> - **Also new:** `centre_risk_settings` (typed at-risk thresholds), `export_timesheets` (the only path to `exported`), `POST /v1/invites/:token/accept`, `invoices.pdf_file_id`, `rate_limit_counters` (the Postgres rate-limit store for public endpoints, decision #14). Helpers live in the `private` schema.
 
 > **v5 · September 2026 class backgrounds** (plan decision #63). A class's background — behind its banner and its class cards — is two nullable columns on **`classes`**: `cover_preset_id` (one of 48 colour × pattern presets) and `cover_icon_id` (an icon id, or `'none'`). Only an explicit choice is stored; NULL derives the background from the subject at read time. The one write is **`PUT /v1/classes/:id/background`** (new), which validates against the shared registry: a centre admin may change any class in their centre, a teacher only their own classes, and those two columns are the only part of `classes` a teacher can write. Replaces `class_settings.banner_theme`.
 >
@@ -51,7 +53,7 @@ All tenant tables carry `account_id uuid` and (where centre-scoped) `centre_id u
 
 **Settings that an invariant, RLS policy or derived view reads are typed columns on a per-domain settings row** — `centre_register_settings`, `centre_timesheet_policy`, `centre_report_settings`, `centre_invoice_settings`, `centre_privacy_settings`, `centre_risk_settings`, `comms_settings` — one row per centre, created with the centre by `provision_account` / `create_centre`, which also seed that centre's `invoice_sequences` row; `class_settings` is created by an INSERT trigger on `classes`. `centre_settings` keeps only presentation-level blobs (branding, setup checklist, user-facing defaults) that nothing in the database reads. A setting that gates a write (e.g. a publish standard) is enforced inside the RPC, never only in the UI.
 
-**Derive, don't store.** Metrics, statuses and lifecycle states are computed at read time in `v_*` views. The documented exceptions are business designations (`terms.is_active`) and **snapshots** — values copied at a moment so a finished document never changes later (issued invoice totals, a published report's predicted grade, a submission's `is_late`, an exported timesheet amount).
+**Derive, don't store.** Metrics, statuses and lifecycle states are computed at read time in `v_*` views. The documented exception is **snapshots** — values copied at a moment so a finished document never changes later (issued invoice totals, a published report's predicted grade, a submission's `is_late`, an exported timesheet amount).
 
 **Solo tutor accounts reuse the centre model.** A solo account (`accounts.kind = 'solo'`) owns exactly one implicit centre (`centres.is_implicit = true`, never shown in the UI). The tutor is the account owner and holds `centre_admin` + `teacher` memberships on it, so every table and RLS policy below applies unchanged; plan capabilities decide which surfaces exist.
 
@@ -63,7 +65,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 - **NOT NULL** on every id, foreign key, status, enum-like `text` column and `created_at`. Nullable columns are marked NULL in the tables.
 - **Enums are `text` + a CHECK constraint**, never Postgres `enum` types — adding a value must not need a type migration.
 - **ON DELETE:** `cascade` from a parent that owns its children (`assignments` → `questions`, `invoices` → `invoice_lines`, `conversations` → `messages`); `restrict` where the child is a record of something that happened (`classes` → `sessions`, `families` → `invoices`); `set null` for optional pointers (`assignments.folder_id`, `reports.rule_id`). Audit, safeguarding and ledger tables are never cascade targets.
-- **Indexes:** every foreign key, every `(centre_id, …)` filter a screen sorts on, plus the partial unique indexes named in the tables (`centres.is_primary`, `memberships.dsl_role = 'lead'`, `terms.is_active`, `report_rules.target_type = 'centre_default'`, `resource_access_requests` pending).
+- **Indexes:** every foreign key, every `(centre_id, …)` filter a screen sorts on, plus the partial unique indexes named in the tables (`centres.is_primary`, `memberships.dsl_role = 'lead'`, `report_rules.target_type = 'centre_default'`, `resource_access_requests` pending).
 - **FK cycles** (`students` → `families` → `student_guardians` → `students`; `accounts` → `profiles` → `files` → `accounts`) are created as nullable columns first and closed with a follow-up `ALTER TABLE … ADD CONSTRAINT` at the end of the slice.
 
 "Guardian" refers to a `student_guardians` row — contact and billing detail with no login. Guardian magic-links are an authentication *mechanism* for specific under-13 actions, not a role with a dashboard.
@@ -369,29 +371,15 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | grade_scale_id | uuid FK | → grade_scales.id |
 | active | boolean | |
 
-#### `terms`
-*Academic terms. Exactly one `is_active` per centre — the fix for active-term incoherence.*
-
-> **Deliberate exception to derive-don't-store.** "Current term" is a business designation, not a purely temporal fact — date-derivation is ambiguous during half-terms and holidays and caused the incoherence this flag fixes. The stored flag (partial unique index, one true per centre) + the audited `set_active_term` RPC supersede the prototype's `resolveActiveTerm` date-derivation.
+#### `centre_closures`
+*Dates the centre is closed (holidays, INSET days). Centre-wide; `regenerate_sessions` generates no session inside one. There is no term model (decision #83).*
 
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
 | centre_id / account_id | uuid FK | |
-| name | text | |
-| starts_on / ends_on | date | |
-| is_active | boolean | Partial unique index enforces one true |
-
-#### `term_breaks`
-*Holiday ranges within a term; session generation skips these.*
-
-| Column | Type | Notes |
-|---|---|---|
-| id | uuid PK | |
-| term_id | uuid FK | |
-| account_id / centre_id | uuid FK | |
-| name | text | |
-| starts_on / ends_on | date | |
+| name | text | e.g. "Christmas closure" |
+| starts_on / ends_on | date | Inclusive; CHECK `ends_on >= starts_on` |
 
 #### `rooms`
 *Physical rooms for scheduling and clash detection. Deferrable for single-room centres.*
@@ -417,7 +405,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | active | boolean | |
 
 #### `classes`
-*A recurring taught class within a term.*
+*A recurring taught class.*
 
 | Column | Type | Notes |
 |---|---|---|
@@ -435,7 +423,6 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | cover_icon_id | text NULL | The background's icon, from the same registry; `'none'` = explicitly no icon; NULL = derived from the subject. CHECK kebab-case, ≤ 40 characters. An id later dropped from the registry falls back to the derived default when read, so a background can never fail to render |
 | room_id | uuid FK NULL | Null when the class has no room — see `location` |
 | location | text NULL | Where a class without a room happens: "Online", "Student's home", "Library". A private tutor has no room list, so `room_id` is meaningless to them; CHECK that at most one of `room_id` and `location` is set |
-| term_id | uuid FK | |
 | capacity | int | |
 | hourly_rate | numeric NULL | Per-student hourly fee. Drives `generate_invoices` for pay-as-you-go billing (the default for solo accounts); null when the class is billed from `fee_plans` |
 | status | text | `active` \| `archived` |
@@ -549,7 +536,7 @@ Every table has Row-Level Security enabled. The primary tenant boundary is **`ce
 | weekday | int | **0–6, Sunday = 0** (matching `EXTRACT(DOW)`). Stated explicitly because the solo prototype numbers 1–7, and an off-by-one here moves every session by a day |
 | starts_at_local / ends_at_local | time | Centre-local wall clock |
 | room_id | uuid FK | |
-| effective_from / effective_to | date | |
+| effective_from / effective_to | date | `effective_to` is required: the schedule's own end date is the session-generation horizon (decision #83), so there is no separate horizon setting. Extending a class means moving it |
 
 #### `sessions`
 *A concrete dated occurrence. `register_submitted_*` confirms delivery.*
@@ -1774,7 +1761,7 @@ The `locked` preset sets `student_messaging_enabled = false`, so staff↔pupil 1
 | paused_from / paused_until | date NULL | Seasonal pause (e.g. summer) instead of cancelling; Stripe pause-collection mirrored |
 | redeemed_code_id | uuid FK NULL | → plan_codes.id — the override code applied to this subscription, if any |
 | card_brand / card_last4 | text NULL | **Display-only mirror** of the customer's default Stripe payment method, written by the webhook. Card details are never collected or stored — the owner adds or changes a card only in Stripe's Customer Portal (`POST /v1/billing/portal`), which keeps All Aces out of PCI scope |
-| card_exp_month / card_exp_year | int NULL | Drives the expiry warning on Plans & Billing (from the calendar month before expiry) and the "card expiring" email — a card that lapses silently becomes a failed renewal, then dunning, then a suspended centre mid-term |
+| card_exp_month / card_exp_year | int NULL | Drives the expiry warning on Plans & Billing (from the calendar month before expiry) and the "card expiring" email — a card that lapses silently becomes a failed renewal, then dunning, then a suspended centre |
 | current_period_end | timestamptz | |
 
 > A free trial (`trial_offers`, one per audience) is a different mechanism from a redeemable `plan_codes.kind = 'free_trial'` code: the first applies to every new signup of that audience, the second only to accounts that redeem it.
@@ -2305,7 +2292,7 @@ Each non-empty cell represents one or more policies to write and cover in the RL
 | student_claim_batches / import_drafts | centre_admin | centre_admin | centre_admin (own drafts) | centre_admin |
 | auth_attempts | superadmin; centre_admin (identifiers resolved to own centre) | service-role only | — (append-only) | — (retention sweep) |
 | account_lockouts | superadmin; centre_admin (own centre identifiers) | service-role | superadmin via `clear_lockout` / `block_identifier` (audited) | — |
-| subjects / terms / term_breaks / rooms / class_dimensions | centre members | centre_admin | centre_admin | centre_admin |
+| subjects / centre_closures / rooms / class_dimensions | centre members | centre_admin | centre_admin | centre_admin |
 | classes | centre members (students: enrolled only) | centre_admin | centre_admin. A teacher has **no** UPDATE policy; their own class's background goes through `set_class_background()` (decisions #63, #67), and every other column is admin-owned (#46) | centre_admin |
 | class_schedules | centre members | centre_admin | centre_admin | centre_admin |
 | class_cover | centre staff | centre_admin | centre_admin | centre_admin |
@@ -2573,8 +2560,7 @@ Invoked with the caller's own JWT, so RLS still applies. **Audited** calls write
 |---|---|---|
 | `enrol_student(class, student, starts_on)` | Capacity, duplicate and `plan_limit(max_students)` checks, then enrol | — |
 | `withdraw_enrolment(enrolment, ends_on)` | End-date; history preserved | — |
-| `set_active_term(centre, term)` | Single write for term context — every screen's "current term" moves with it | yes |
-| `regenerate_sessions(class)` | Rebuild future sessions from today to the class's term end (`terms.ends_on`), within each schedule's `effective_from` / `effective_to`, skipping term breaks. The term is the generation horizon, so there is no separate horizon setting | — |
+| `regenerate_sessions(class)` | Rebuild future sessions from today to each schedule's `effective_to`, starting no earlier than its `effective_from`, skipping any date inside a `centre_closures` range. The schedule's end date is the generation horizon, so there is no separate horizon setting | — |
 | `set_class_cover(class, teacher, starts_on, ends_on, reason)` | Assign temporary cover; effective teacher derives per session date | yes |
 | `decide_class_change_request(request, actioned\|declined, note, result_class?)` | Close a teacher's request; `note` is required to decline and is shown to the teacher. A `new_class` request is actioned by creating the class from the prefilled create-class flow, which passes `result_class` | yes |
 | `offer_waiting_list_place(entry)` | Move a waiting-list entry to `offered` / `enrolled` | — |

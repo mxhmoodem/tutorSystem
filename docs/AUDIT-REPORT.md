@@ -612,7 +612,7 @@ The answers are now in REF, PLAN and RUN as decisions #64–#71. The line number
 - **RUN:** A3, the B3 table, D4 `WEB_ORIGIN`, the stage C order, and the change log.
 
 The consistency re-check is clean: 126 tables = 126 matrix rows, all on PLAN `Tables:` lines; 42 views; 45 endpoints; 85 RPCs; 17 helpers. Two rulings changed shape when written up:
-- **Q24:** sessions are already bounded by the class's term (`classes.term_id`, schedule `effective_from`/`effective_to`), so REF now says so explicitly instead of gaining a `horizon_weeks` column.
+- **Q24:** sessions are already bounded by the class's term (`classes.term_id`, schedule `effective_from`/`effective_to`), so REF now says so explicitly instead of gaining a `horizon_weeks` column. *(Superseded by plan decision #83: there are no terms; each schedule's required `effective_to` is the horizon.)*
 - **Q18:** a pupil can't read staff through a `security_invoker` view, so the "dedicated view" is the SECURITY DEFINER function `my_staff()`. On 9 Dec the founder extended it to staff members of the pupil's own message threads (DSL observers stay unnamed), so it was renamed from `my_teachers()`.
 
 **Step 2 (9 December 2026).** `docs/all-aces-monorepo-CLAUDE.md` is now the single merged standards file: the OneDrive CL-B's numbered engineering rules plus CL-C's security rules, with every §7.1 answer applied, in 19 sections. Two conflicts the audit hadn't listed were settled in it:

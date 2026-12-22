@@ -90,7 +90,7 @@ The documents win over the prototype (`klasio-prototype`), which defines expecte
 
 Break any of these and the change is wrong, however well it works.
 
-1. **Derive, don't store.** Metrics, statuses and lifecycle states are computed in `v_*` views. The only exceptions are the documented ones: business designations such as `terms.is_active`, and snapshots. The UI and API never recompute a metric that has a view.
+1. **Derive, don't store.** Metrics, statuses and lifecycle states are computed in `v_*` views. The only documented exception is snapshots. The UI and API never recompute a metric that has a view.
 2. **RLS ships with the table.** Every table has RLS enabled and separate per-operation policies **in the same migration file**, plus isolation tests. A table without policies is a data breach, not a TODO.
 3. **Tenant scope comes from the session** (`auth_centre_ids()`, `auth_account_ids()`, `auth_uid()`). Never from a request body, query string, header or client-supplied id.
 4. **Safeguarding is architecture.**
@@ -205,7 +205,7 @@ A comment changes in the same commit as the code it describes. A stale comment i
 **Architecture**
 
 - **Server state is never global state.** Use TanStack Query for everything from the database or API, with query keys `[domain, scope?, id?, params?]` as set out in `packages/db/README.md`.
-- **Exactly seven globals live in `AppProvider`:** session/user, memberships, activeRole, activeCentre, activeTerm, featureFlags and accent/branding. An eighth needs a written justification.
+- **Exactly six globals live in `AppProvider`:** session/user, memberships, activeRole, activeCentre, featureFlags and accent/branding. A seventh needs a written justification. There is no `activeTerm`: the platform has no term model (decision #83).
   - `activeRole` is a membership role (`centre_admin`, `teacher`, `student`), or `superadmin` in the owner console.
   - Ownership isn't a role. Owner-only surfaces compare `accounts.owner_profile_id` with the session user.
 - `packages/ui` components are presentation-only: props in, events out, no fetching. Data wiring lives in `apps/web/src/features/<domain>/`.
