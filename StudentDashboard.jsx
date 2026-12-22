@@ -1,10 +1,10 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Student Dashboard (Overview · Progress · Sessions)
+//  All Aces — Student Dashboard (Overview · Progress · Sessions)
 // ══════════════════════════════════════════════════════════════
 
 // Identity, enrolments (subjects/teachers/predicted grades), rollup metrics, the
-// grade model and the active term all come from the student SoT
-// (studentData.jsx → window.klasioStudent), loaded before this file. Homework lives
+// grade model and the register clock all come from the student SoT
+// (studentData.jsx → window.allAcesStudent), loaded before this file. Homework lives
 // in Homework.jsx (StudentHomework); reports come from the shared reports store
 // (Reports.jsx, window.StudentReports). The Overview's ranked "Up next" pools the
 // live homework store, the pupil's real sessions and unread reports (decision #56);
@@ -73,8 +73,8 @@ const stuRelDay = (ms, nowMs) => {
 
 // A month the pupil can page through, opening on today's month (register clock).
 const useStudentMonth = () => {
-  const K = window.klasioStudent;
-  const cal = K.activeTerm.calendar;
+  const K = window.allAcesStudent;
+  const cal = K.clock.calendar;
   const [ym, setYm] = React.useState({ y: cal.y, m: cal.m });
   const month = K.monthModel(ym.y, ym.m);
   const step = (n) => setYm(p => { const d = new Date(p.y, p.m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
@@ -93,7 +93,7 @@ const useStudentMonth = () => {
 // A plan's notes for the group, its structure and the reflection are the teacher's
 // working document and never reach this view.
 const StudentSessionDrawer = ({ sessionId, onClose, onNav }) => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const s = sessionId ? K.sessionById(sessionId) : null;
   if (!s) return null;
   const now = K.now();
@@ -244,7 +244,7 @@ const StudentUpNext = ({ items, onNav, onOpenSession }) => {
 // ─── Dashboard right rail — identity · calendar · announcements ─────────────────
 const StudentOverviewRail = ({ K, cs, enrolments, comms, onNav, onOpenSession }) => {
   const m = useStudentMonth();
-  const [selectedDay, setSelectedDay] = React.useState(K.activeTerm.calendar.today);
+  const [selectedDay, setSelectedDay] = React.useState(K.clock.calendar.today);
   const subjColor = (name) => { const e = K.getEnrolment(name); return e ? e.subjectColor : DS.accent; };
   const dayItems = m.byDay[selectedDay] || [];
 
@@ -320,16 +320,16 @@ const StudentOverviewRail = ({ K, cs, enrolments, comms, onNav, onOpenSession })
 };
 
 const StudentOverview = ({ onNav, comms }) => {
-  // §1–§7: identity, subjects, grades, numbers and term all come from the one
+  // §1–§7: identity, subjects, grades and numbers all come from the one
   // student SoT — nothing on this screen is re-hardcoded.
-  const K  = window.klasioStudent;
+  const K  = window.allAcesStudent;
   const cs = K.currentStudent;
   const enrolments  = K.getEnrolments();
   const hwSummary   = K.metrics.homeworkSummary();
   const pendingHw   = hwSummary.pending;
   const urgentCount = hwSummary.urgentCount;
-  const avgScore    = K.metrics.termAverage();            // latest results, all classes
-  const termTrend   = K.metrics.termTrendDelta();          // computed, not decorative
+  const avgScore    = K.metrics.latestAverage();            // latest results, all classes
+  const scoreTrend  = K.metrics.trendDelta();          // computed, not decorative
   const attendance  = K.metrics.attendanceOverall();       // from the registers
   const now         = K.now();
   const reportsStore = useReportsStore();
@@ -403,7 +403,7 @@ const StudentOverview = ({ onNav, comms }) => {
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:32 }}>
           <div style={{ maxWidth:560 }}>
             <div style={{ fontSize:11, fontWeight:700, color:'rgba(255,255,255,0.78)', letterSpacing:'1.5px', marginBottom:14 }}>
-              {[cs.yearGroup, K.activeTerm.banner].filter(Boolean).join(' · ').toUpperCase()}
+              {String(cs.yearGroup || '').toUpperCase()}
             </div>
             <h1 style={{ fontSize:38, fontWeight:800, color:'#fff', margin:'0 0 10px', letterSpacing:'-1px', lineHeight:1.05 }}>
               {greeting}, {cs.displayName}
@@ -431,7 +431,7 @@ const StudentOverview = ({ onNav, comms }) => {
               changes with what the pupil does (the third spans the bottom row) */}
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
             {heroStat('Average result', avgScore == null ? '—' : K.formatAttainment(avgScore),
-              avgScore == null ? 'No results published yet' : termTrend == null ? 'Latest results · all classes' : `${termTrend >= 0 ? '+' : ''}${termTrend}% vs last · all classes`)}
+              avgScore == null ? 'No results published yet' : scoreTrend == null ? 'Latest results · all classes' : `${scoreTrend >= 0 ? '+' : ''}${scoreTrend}% vs last · all classes`)}
             {heroStat('Attendance', attendance == null ? '—' : `${attendance}%`, attendance == null ? 'No registers yet' : 'Last 6 weeks · all classes')}
             <div style={{ gridColumn:'1 / -1' }}>{heroStat('Homework due', pendingHw.length, overdueN ? `${overdueN} overdue` : urgentCount ? `${urgentCount} due today` : 'None urgent')}</div>
           </div>
@@ -562,7 +562,7 @@ const StudentOverview = ({ onNav, comms }) => {
 // centre turns them on (decision #59, default off) — otherwise a pupil is compared
 // with their own previous result, never with classmates.
 const StudentProgressPage = () => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const enrolments = K.getEnrolments();
   const [activeSub, setActiveSub] = React.useState(0);
   if (!enrolments.length) return (
@@ -729,7 +729,7 @@ const StudentProgressPage = () => {
 // through, what's coming up, and past lessons with their own attendance. Every
 // session opens the read-only session view (decision #60). No self-booking.
 const StudentSessionsPage = ({ onNav }) => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const m = useStudentMonth();
   const [openId, setOpenId] = React.useState(null);
   const now = K.now();
@@ -742,7 +742,7 @@ const StudentSessionsPage = ({ onNav }) => {
   const exportICS = () => {
     const pad = (n) => String(n).padStart(2, '0');
     const utc = (ms) => { const d = new Date(ms); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Klasio//Student Sessions//EN'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${BRAND.name}//Student Sessions//EN`];
     K.sessions.upcoming.filter(s => s.status !== 'cancelled').forEach(s => {
       lines.push('BEGIN:VEVENT',
         `UID:klasio-${s.id.replace('|', '-')}@klasio`,
@@ -756,7 +756,7 @@ const StudentSessionsPage = ({ onNav }) => {
     const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'klasio-sessions.ics';
+    a.href = url; a.download = `${BRAND.slug}-sessions.ics`;
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
   };
@@ -848,7 +848,7 @@ const StudentSessionsPage = ({ onNav }) => {
 //  Student — My Classes (list + detail). The one sanctioned pair of new student
 //  page ids (classes / classes:detail, D3). Enrolment is staff-only, so there is no
 //  join-a-class control anywhere here. All numbers derive from the student SoT
-//  (klasioStudent) + the lifted comms store — nothing is stored or hardcoded.
+//  (allAcesStudent) + the lifted comms store — nothing is stored or hardcoded.
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Class-scoped announcements for the acting student, from the lifted comms store
@@ -903,7 +903,7 @@ const ClassStatCell = ({ label, children, first }) => (
 
 const StudentClassCard = ({ enr, nextSession, unread, hwDue, attendance, onOpen }) => {
   const [hov, setHov] = React.useState(false);
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const c = enr.subjectColor;
   const attColor = attendance == null ? DS.faint : attendance >= 90 ? DS.success : attendance >= 80 ? DS.warning : DS.danger;
   const dayNum = nextSession ? (nextSession.date.match(/(\d+)/) || [])[1] : null;
@@ -1039,7 +1039,7 @@ const StudentClassCard = ({ enr, nextSession, unread, hwDue, attendance, onOpen 
 };
 
 const StudentClassesList = ({ onNav, comms }) => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const enrolments = K.getEnrolments();
   const nextFor = (classId) => K.sessions.upcoming.find(s => s.classId === classId && s.status !== 'cancelled');
   const sorted = enrolments.slice().sort((a, b) => {
@@ -1097,7 +1097,7 @@ const ClassAnnRow = ({ a, teacher, onMessage, onAck, first }) => (
 );
 
 const StudentClassDetail = ({ enr, onNav, onBack, comms }) => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const Shell = window.ClassDetailShell;
   const [tab, setTab] = React.useState('overview');
   const [openSession, setOpenSession] = React.useState(null);
@@ -1310,7 +1310,7 @@ const StudentClassDetail = ({ enr, onNav, onBack, comms }) => {
 };
 
 const StudentClassesPage = ({ section, onNav, comms }) => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const enrolments = K.getEnrolments();
   const enr = section === 'detail' ? enrolments.find(e => e.classId === window.__studentClassId) : null;
   if (section === 'detail') {

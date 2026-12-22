@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Class change requests (teacher → admin)   · decision #46
+//  All Aces — Class change requests (teacher → admin)   · decision #46
 //
 //  The admin owns the timetable and enrolment (D6), so a teacher never edits a
 //  class. This is how they ASK: a request lands in an admin queue on the Classes
@@ -8,7 +8,7 @@
 //  audit line and said "sent" — nothing ever reached an admin.
 //
 //  Store: localStorage `klasio.classRequests.v1` (production: class_change_requests).
-//  Cross-instance reactive — every write dispatches `klasio-classrequests-changed`
+//  Cross-instance reactive — every write dispatches `all-aces-classrequests-changed`
 //  so the sidebar badge, the admin queue and the teacher's list move together.
 //
 //  Row: { id, centreId, classId|null, kind, body, details{}, requestedBy,
@@ -21,7 +21,7 @@
 // ══════════════════════════════════════════════════════════════
 
 const CR_STORE_KEY = 'klasio.classRequests.v1';
-const CR_EVENT = 'klasio-classrequests-changed';
+const CR_EVENT = 'all-aces-classrequests-changed';
 
 const CR_KINDS = [
   { id: 'new_class', label: 'A new class',             icon: 'plus',   needsClass: false, hint: 'Ask for a class that does not exist yet.' },
@@ -75,7 +75,7 @@ const crCreate = (req) => {
   };
   crWrite({ ...s, requests: [row, ...s.requests] });
   // The audit line is the RECORD, not the delivery mechanism.
-  if (window.klasioAudit) window.klasioAudit('request_class_change', 'class_change_requests', { id: row.id, kind: row.kind, classId: row.classId, by: row.requestedBy });
+  if (window.allAcesAudit) window.allAcesAudit('request_class_change', 'class_change_requests', { id: row.id, kind: row.kind, classId: row.classId, by: row.requestedBy });
   return row;
 };
 
@@ -93,7 +93,7 @@ const crDecide = (id, status, note, opts) => {
       resultClassId: o.resultClassId || r.resultClassId || null,
     }),
   });
-  if (window.klasioAudit) window.klasioAudit('decide_class_change_request', 'class_change_requests', { id, status });
+  if (window.allAcesAudit) window.allAcesAudit('decide_class_change_request', 'class_change_requests', { id, status });
   return true;
 };
 
@@ -400,6 +400,6 @@ const ClassRequestsQueue = () => {
 };
 
 Object.assign(window, {
-  klasioClassRequests: { list: crList, create: crCreate, decide: crDecide, openCount: crOpenCount, KINDS: CR_KINDS },
+  allAcesClassRequests: { list: crList, create: crCreate, decide: crDecide, openCount: crOpenCount, KINDS: CR_KINDS },
   useClassRequests, RequestClassModal, MyClassRequests, ClassRequestsQueue,
 });

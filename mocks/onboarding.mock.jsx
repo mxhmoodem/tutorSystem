@@ -70,7 +70,7 @@ const ONB_SUBSCRIPTION = {
   // blobs via readSub's spread (Centres.jsx).
   billing: { company: 'Bright Minds Tuition Ltd', email: 'accounts@brightminds.co.uk', vat: 'GB 432 1098 76', address: '14 Kingsway, London WC2B 6LH' },
   // Payment method — a READ-ONLY mirror of the card Stripe holds (the webhook
-  // writes brand · last 4 · expiry; the card itself never reaches Klasio). Changed
+  // writes brand · last 4 · expiry; the card itself never reaches our servers). Changed
   // only in Stripe's Customer Portal. Expires next month so the demo shows the
   // expiry warning on Plans & Billing.
   paymentMethod: { brand: 'Visa', last4: '4242', expMonth: 10, expYear: 2026 },

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Invoices module (admin)
+//  All Aces — Invoices module (admin)
 //
 //  A LEDGER + workflow layer over payments that happen elsewhere (bank
 //  transfer, card machine, cash). No money flows through the system.
@@ -415,7 +415,7 @@ const useInvoiceStore = () => {
     });
     // Also mirror money/comms actions into the unified account audit (§6). The
     // ledger keeps its own rich audit; this is the cross-module security trail.
-    window.klasioAudit && window.klasioAudit('invoice_reminder_sent', invoiceId);
+    window.allAcesAudit && window.allAcesAudit('invoice_reminder_sent', invoiceId);
   };
 
   // Apply reconciliation — only ever called from the import preview's Confirm.

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — public pages: status page, maintenance screen, and where to preview
+//  All Aces — public pages: status page, maintenance screen, and where to preview
 // ──────────────────────────────────────────────────────────────────────────────
 //  The pages people see outside the app, or instead of it:
 //    • StatusPage        — ?view=status. A PREVIEW of the public status page. In
@@ -99,7 +99,7 @@ const StatusPage = () => {
       <div style={{ maxWidth: 780, margin: '0 auto', padding: '28px 20px 56px', boxSizing: 'border-box' }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <KlasioLogo height={30} />
+          <BrandLogo variant="ink" size={30} />
           <span style={{ width: 1, height: 22, background: DS.border }} />
           <span style={{ fontSize: 15, fontWeight: 600, color: DS.muted }}>Status</span>
           <div style={{ marginLeft: 'auto' }}>
@@ -240,7 +240,7 @@ const MaintenanceScreen = ({ preview = false, audience: audienceProp = 'staff' }
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '36px 16px' }}>
         <div style={{ width: '100%', maxWidth: 520 }}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 22 }}><KlasioLogo height={34} /></div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 22 }}><BrandLogo variant="ink" size={34} /></div>
 
           <div style={{ background: DS.bg, border: `1px solid ${DS.border}`, borderRadius: 16, padding: '34px 30px 26px', boxShadow: '0 10px 34px rgba(17,24,39,0.07)', textAlign: 'center' }}>
             <div style={{ width: 56, height: 56, borderRadius: 16, margin: '0 auto 18px', background: DS.accentLight, color: DS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Mock data — Klasio Platform Owner (Superadmin) console
+//  Mock data — All Aces Platform Owner (Superadmin) console
 //  Loaded as a global script before SuperAdmin.jsx (see index.html).
 // ══════════════════════════════════════════════════════════════
 //
@@ -14,20 +14,9 @@
 //  Every metric the console shows is DERIVED from this seed by the SAMetrics
 //  selector layer at the top of SuperAdmin.jsx — no screen hardcodes a number.
 
-// ─── BRAND (routes every product string so it can't drift) ───────────────────
-const BRAND = {
-  name:         'Klasio',
-  statusDomain: 'status.klasio.io',
-  billingEmail: 'billing@klasio.io',
-  supportEmail: 'support@klasio.io',
-  opsEmail:     'ops@klasio.io',
-};
+// BRAND (the product name, logo and public addresses) lives in brand.js.
 // The console's "now" — the Overview date and the status page's "today" both read it.
 const SA_NOW = '2026-07-02T09:30:00';
-
-// The support inbox is the support@ Google Group, delivered to the ops@ mailbox
-// (runbook A2). "Support inbox" opens Gmail as ops@, filtered to that address.
-BRAND.supportInboxUrl = `https://mail.google.com/mail/?authuser=${encodeURIComponent(BRAND.opsEmail)}#search/${encodeURIComponent('to:' + BRAND.supportEmail)}`;
 
 // ─── Tokenised categorical palette (charts / donuts / bars) ──────────────────
 // Defined ONCE so no screen invents ad-hoc chart hexes. `accent()` reads the
@@ -193,11 +182,11 @@ const SA_SERVICES = [
 // What the public status page lists — named for what centres USE, not what we run.
 // Each component's status is the worst of the services that roll up into it.
 const SA_PUBLIC_COMPONENTS = [
-  { id: 'app',     name: 'Klasio app',               desc: 'Dashboards, registers, homework, reports and messages' },
+  { id: 'app',     name: `${BRAND.name} app`,         desc: 'Dashboards, registers, homework, reports and messages' },
   { id: 'signin',  name: 'Sign-in',                  desc: 'Staff and student sign-in' },
   { id: 'email',   name: 'Email notifications',      desc: 'Invitations, reminders, invoices and reports sent by email' },
   { id: 'files',   name: 'File uploads & downloads', desc: 'Homework submissions, resources and attachments' },
-  { id: 'billing', name: 'Billing & payments',       desc: 'Klasio subscriptions and card payments' },
+  { id: 'billing', name: 'Billing & payments',       desc: `${BRAND.name} subscriptions and card payments` },
 ];
 // Queues the owner can actually act on — the tables Postgres owns (decision #14).
 const SA_QUEUES = [
@@ -297,7 +286,7 @@ const SA_FLAGS = [
 ];
 
 Object.assign(window, {
-  BRAND, SA_CHART_PALETTE, saPalette,
+  SA_CHART_PALETTE, saPalette,
   SA_ACCOUNTS, SA_COUNTRY_FLAG, SA_ROLE_COUNTS,
   SA_USER_GROWTH, SA_MRR_MOVEMENT, SA_ACTIVITY, SA_FEATURE_USAGE, SA_DEVICE,
   SA_NOW, SA_SUPPORT_SESSIONS, SA_SERVICES, SA_PUBLIC_COMPONENTS, SA_QUEUES, SA_CRON, SA_INCIDENTS, SA_EMAIL_DELIVERY,

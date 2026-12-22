@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Storage usage & quota (derive-don't-store)
+//  All Aces — Storage usage & quota (derive-don't-store)
 // ══════════════════════════════════════════════════════════════
 //
 //  Adds an ACCOUNT layer above the centre (one paying account owns 1–20

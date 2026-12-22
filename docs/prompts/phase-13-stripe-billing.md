@@ -2,7 +2,7 @@
 
 > **Build prompt for Claude Code.** Run it from the root of the `klasio` monorepo. Generated 11 December 2026 from the development plan (Phase 13), the data-layer reference v5 and the setup runbook, all in `../tutorSystem/docs/`.
 
-**Type:** vertical slice, **Milestone M2 (billing live).** This is Klasio billing its own accounts. It's unrelated to centres invoicing families (Phase 7).
+**Type:** vertical slice, **Milestone M2 (billing live).** This is All Aces billing its own accounts. It's unrelated to centres invoicing families (Phase 7).
 - **The catalogue says what a plan *is*; Stripe says what a customer *pays*.** Their agreement is derived per plan, and only a plan in sync is sold (#37).
 - **Nothing compares a plan code** (#25).
 - **No card is ever collected.** The account owner manages cards in Stripe's Customer Portal (#44).
@@ -21,7 +21,7 @@
 3. **The reference:**
    - Part I §11: `plans` (the Stripe columns, `limits` with pooled staff `seats` and `max_students`, `capabilities`, `marketing_bullets`), `subscriptions` (`billing_cycle`, Stripe ids, the pause fields, `redeemed_code_id`, `card_*`), `plan_codes`, `plan_code_redemptions`, `storage_addons`, `billing_events`, `trial_offers`, and the note *Catalogue vs Stripe*;
    - Part II: `plan_capability()`, `plan_limit()`, and the matrix rows;
-   - Part III: *Billing (Klasio's own)*, `manage_plan_code`, `redeem_plan_code`, `update_trial_offer`.
+   - Part III: *Billing (the platform's own)*, `manage_plan_code`, `redeem_plan_code`, `update_trial_offer`.
 4. **The runbook:** C1 (Stripe products and prices from the console, the Customer Portal, webhook endpoints and the **full event list**, where price ids are stored) and D4 (`STRIPE_*`).
 5. **Behavioural spec** (`../tutorSystem/`):
    - `Plans.jsx` (Pricing page, trials, codes);

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Communications module
+//  All Aces — Communications module
 //
 //  Two primitives, one shared module:
 //   • Announcements — broadcast feed (one→many), scoped platform/centre/class,
@@ -1927,7 +1927,7 @@ const ConcernForm = ({ comms, prefill, extra, acknowledgeMessageId, onDone, onCa
             <b style={{ color: DS.text }}>Concern about {done.subjectName} raised.</b>{' '}
             {done.restricted
               ? (aboutOwner
-                  ? 'Because it is about the account owner, nobody inside Klasio will see it. Contact the local authority designated officer (LADO) directly — the contacts are below.'
+                  ? `Because it is about the account owner, nobody inside ${BRAND.name} will see it. Contact the local authority designated officer (LADO) directly — the contacts are below.`
                   : 'Because it is about a DSL, it goes to the account owner only — no DSL can see it, including the person it is about.')
               : `Your DSL${dslNames.length > 1 ? 's' : ''} (${dslNames.join(', ') || 'the centre admin'}) ${dslNames.length > 1 ? 'have' : 'has'} been notified.`}
             {' '}You can check its status under “Concerns I raised”.
@@ -2406,9 +2406,9 @@ const activityToneMeta = (tone) => ({
 // The active pupil's in-app notification topics (Settings.jsx). All on when the
 // store isn't loaded, so the bell never silently empties.
 const studentBellPrefs = () => {
-  const K = window.klasioStudent;
-  if (!window.klasioStudentPrefs || !K) return { homeworkDue: true, marksReleased: true, announcements: true, messages: true };
-  return window.klasioStudentPrefs.get(K.student);
+  const K = window.allAcesStudent;
+  if (!window.allAcesStudentPrefs || !K) return { homeworkDue: true, marksReleased: true, announcements: true, messages: true };
+  return window.allAcesStudentPrefs.get(K.student);
 };
 
 // Cross-module activity feed (homework submissions / marked feedback). Guarded so
@@ -2448,8 +2448,8 @@ function activityItems(ctx) {
     out.push({ kind: 'hw', id: 'hw-feedback', sig: 'hw-feedback:' + n, icon: 'star', page: 'homework', tone: 'success',
       title: `${n} assignment${n === 1 ? '' : 's'} marked`, sub: 'Homework · marks released' });
   }
-  if (ctx.role === 'student' && stuPrefs && stuPrefs.homeworkDue && window.klasioStudent) {
-    const K = window.klasioStudent;
+  if (ctx.role === 'student' && stuPrefs && stuPrefs.homeworkDue && window.allAcesStudent) {
+    const K = window.allAcesStudent;
     const soon = K.metrics.homeworkSummary().pending.filter(h => K.dueState(h) !== 'upcoming');
     const overdue = soon.filter(h => K.dueState(h) === 'overdue').length;
     if (soon.length) out.push({ kind: 'hw', id: 'hw-due', sig: `hw-due:${soon.map(h => h.id).join(',')}`, icon: 'clip', page: 'homework',
@@ -2459,8 +2459,8 @@ function activityItems(ctx) {
   }
   // A pupil's own data request reaches the centre admin (decision #62) — the
   // statutory clock has started, so it isn't something to find by browsing.
-  if (ctx.role === 'admin' && window.klasioDataRequests) {
-    window.klasioDataRequests.list().filter(r => r.status === 'open' && (!ctx.user || !ctx.user.centreId || r.centreId === ctx.user.centreId)).forEach(r => out.push({
+  if (ctx.role === 'admin' && window.allAcesDataRequests) {
+    window.allAcesDataRequests.list().filter(r => r.status === 'open' && (!ctx.user || !ctx.user.centreId || r.centreId === ctx.user.centreId)).forEach(r => out.push({
       kind: 'dsr', id: r.id, sig: 'dsr:' + r.id, icon: 'download', page: 'students', tone: 'warning',
       title: `${r.subjectName} asked for a copy of their data`,
       sub: `Subject access request · due ${new Date(r.dueAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
@@ -2491,7 +2491,7 @@ const NotificationBell = ({ comms, onNavigate }) => {
   const [, setPrefTick] = React.useState(0);
   React.useEffect(() => {
     const fn = () => setPrefTick(t => t + 1);
-    const evs = [window.klasioStudentPrefs && window.klasioStudentPrefs.EVENT, window.klasioDataRequests && window.klasioDataRequests.EVENT].filter(Boolean);
+    const evs = [window.allAcesStudentPrefs && window.allAcesStudentPrefs.EVENT, window.allAcesDataRequests && window.allAcesDataRequests.EVENT].filter(Boolean);
     evs.forEach(e => window.addEventListener(e, fn));
     return () => evs.forEach(e => window.removeEventListener(e, fn));
   }, []);

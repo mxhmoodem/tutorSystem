@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Public auth front door (Login · Signup)
+//  All Aces — Public auth front door (Login · Signup)
 // ══════════════════════════════════════════════════════════════
 //
 //  The app's unauthenticated entry. Two public, full-screen pages that share
@@ -454,7 +454,7 @@ const SignupPage = () => {
         subtitle="We’re not taking new centres right now"
         footer={<div style={{ textAlign: 'center' }}><span style={{ fontSize: 12.5, color: DS.muted }}>Already have an account? <AuthLink onClick={() => window.__navigate('login')}>Sign in</AuthLink></span></div>}>
         <div style={{ fontSize: 13.5, color: DS.sub, lineHeight: 1.6 }}>
-          New accounts can’t be created at the moment. If you’re setting up a centre with us, email <b>{window.BRAND ? window.BRAND.supportEmail : 'support'}</b> and we’ll get you started.
+          New accounts can’t be created at the moment. If you’re setting up a centre with us, email <b>{BRAND.supportEmail}</b> and we’ll get you started.
         </div>
       </SetupShell>
     );

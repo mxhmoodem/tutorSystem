@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Onboarding (centre setup · invites · provisioning · claim)
+//  All Aces — Onboarding (centre setup · invites · provisioning · claim)
 // ══════════════════════════════════════════════════════════════
 //
 //  Extends the existing admin flows additively. Accounts live in the shared
@@ -296,8 +296,7 @@ const downloadText = (filename, text, type = 'text/csv') => {
 };
 
 // The slip window is document.write()n into about:blank, so relative asset paths
-// won't resolve — the logo needs an absolute URL.
-const LOGO_ICON_URL = new URL('assets/logo-icon.png', window.location.href).href;
+// won't resolve. BrandLogo.html gives the mark an absolute URL.
 
 // `centreCode` is printed because students type it at their first sign-in on a new
 // device — the login screen tells them to look for it on this slip.
@@ -307,7 +306,7 @@ const printSlips = (centre, slips, centreCode) => {
   const esc = s => (s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const cards = slips.map(s => `
     <div class="slip">
-      <div class="head"><img class="logo" src="${LOGO_ICON_URL}" alt=""><span class="centre">${esc(centre)}</span><span class="tag">Account claim slip</span></div>
+      <div class="head">${BrandLogo.html({ variant: 'ink', showWordmark: false, size: 24 })}<span class="centre">${esc(centre)}</span><span class="tag">Account claim slip</span></div>
       <div class="name">${esc(s.name)}</div>
       <div class="muted">${esc(s.year)}${s.underThirteen ? ' · Parent/guardian completes setup (under 13)' : ''}</div>
       <div class="grid">
@@ -327,7 +326,6 @@ const printSlips = (centre, slips, centreCode) => {
       body{margin:0;padding:24px;background:#fff;color:#111827}
       .slip{border:1.5px dashed #9CA3AF;border-radius:12px;padding:18px 20px;margin:0 0 16px;page-break-inside:avoid}
       .head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-      .logo{width:22px;height:22px;display:inline-block}
       .centre{font-weight:700;font-size:14px}.tag{margin-left:auto;font-size:11px;color:#6B7280;text-transform:uppercase;letter-spacing:.05em}
       .name{font-size:20px;font-weight:700}.muted{color:#6B7280;font-size:12px}.small{font-size:11px}
       .grid{display:grid;grid-template-columns:auto auto 1fr;gap:10px 18px;margin:14px 0}
@@ -786,7 +784,7 @@ const BulkImportPage = () => {
       {/* Format help */}
       <Card title="CSV format" subtitle="Comma-separated, UTF-8, with a header row" icon="file" accent={DS.accent}
         actions={[
-          <Btn key="tpl" variant="secondary" small icon="download" onClick={() => downloadText('tutoros-students-template.csv', CSV_TEMPLATE)}>Template</Btn>,
+          <Btn key="tpl" variant="secondary" small icon="download" onClick={() => downloadText(`${BRAND.slug}-students-template.csv`, CSV_TEMPLATE)}>Template</Btn>,
           <Btn key="smp" variant="ghost" small icon="clip" onClick={() => setText(CSV_SAMPLE)}>Load sample</Btn>,
         ]}
         style={{ marginBottom: 18 }}>
@@ -1413,7 +1411,7 @@ const SetupShell = ({ icon = 'graduation', accent = DS.accent, title, subtitle, 
   <div style={{ minHeight: '100vh', background: DS.surface, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '52px 20px' }}>
     <div style={{ width: '100%', maxWidth: 460 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9, marginBottom: 22 }}>
-        <KlasioLogo height={30} />
+        <BrandLogo variant="ink" size={30} />
       </div>
       <div style={{ background: DS.card, border: `1px solid ${DS.cardBorder}`, boxShadow: DS.cardShadowHi, borderRadius: 16, overflow: 'hidden' }}>
         <div style={{ padding: '24px 26px 18px', borderBottom: `1px solid ${DS.border}`, background: `linear-gradient(180deg, ${accent}0C, transparent)` }}>
@@ -1431,7 +1429,7 @@ const SetupShell = ({ icon = 'graduation', accent = DS.accent, title, subtitle, 
         <div style={{ padding: '22px 26px' }}>{children}</div>
         {footer && <div style={{ padding: '16px 26px', borderTop: `1px solid ${DS.border}`, background: DS.surface }}>{footer}</div>}
       </div>
-      <div style={{ textAlign: 'center', marginTop: 16, fontSize: 11.5, color: DS.faint }}>Secured by Klasio · UK DPA 2018 compliant</div>
+      <div style={{ textAlign: 'center', marginTop: 16, fontSize: 11.5, color: DS.faint }}>Secured by {BRAND.name} · UK DPA 2018 compliant</div>
     </div>
   </div>
 );
@@ -1622,7 +1620,7 @@ const ClaimPage = ({ identifier, onExit }) => {
   if (!teacher && !student) {
     return (
       <SetupShell icon="alert" accent={DS.danger} title="Link not found" subtitle="This claim link is invalid or has been revoked."
-        footer={<Btn variant="secondary" style={{ width: '100%', justifyContent: 'center' }} onClick={onExit}>Back to Klasio</Btn>}>
+        footer={<Btn variant="secondary" style={{ width: '100%', justifyContent: 'center' }} onClick={onExit}>Back to {BRAND.name}</Btn>}>
         <div style={{ fontSize: 13.5, color: DS.sub, lineHeight: 1.6 }}>Ask your centre admin to resend your invite, or check you opened the most recent link.</div>
       </SetupShell>
     );

@@ -2,7 +2,7 @@
 
 > **Build prompt for Claude Code.** Run it from the root of the `klasio` monorepo. Generated 11 December 2026 from the development plan (Phase 10) and the data-layer reference v5, both in `../tutorSystem/docs/`.
 
-**Type:** vertical slice, **safeguarding-critical.** Klasio is a safeguarding **record**, not only message monitoring:
+**Type:** vertical slice, **safeguarding-critical.** All Aces is a safeguarding **record**, not only message monitoring:
 - **Any member of staff** can raise a concern from any screen.
 - The chronology is **append-only**.
 - **Every read is audited.**

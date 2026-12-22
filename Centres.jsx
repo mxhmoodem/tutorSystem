@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Centres (plan-aware multi-centre management)
+//  All Aces — Centres (plan-aware multi-centre management)
 // ══════════════════════════════════════════════════════════════
 //
 //  The admin manages the centres included in their SUBSCRIPTION here. A plan caps
@@ -250,7 +250,7 @@ const regenerateCentreCode = (id) => {
     out = { code, previousCode: c.code, until: isoPlusDays(today, CODE_GRACE_DAYS), droppedCode: c.previousCode || null };
     return { ...c, code, previousCode: c.code, previousCodeUntil: out.until, codeChangedOn: today };
   });
-  if (out && window.klasioAudit) window.klasioAudit('centre_code_regenerated', id, { from: out.previousCode, to: out.code });
+  if (out && window.allAcesAudit) window.allAcesAudit('centre_code_regenerated', id, { from: out.previousCode, to: out.code });
   return out;
 };
 

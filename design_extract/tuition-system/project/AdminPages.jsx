@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  TutorOS — Extra Admin Pages
+//  All Aces — Extra Admin Pages
 // ══════════════════════════════════════════════════════════════
 
 const allStudents = [
@@ -262,7 +262,7 @@ const AdminReportsPage = () => {
                     <div style={{ width:22, height:22, background:DS.accent, borderRadius:5, display:'flex', alignItems:'center', justifyContent:'center' }}>
                       <span style={{ color:'#fff', fontWeight:800, fontSize:11 }}>T</span>
                     </div>
-                    <span style={{ fontSize:13, fontWeight:700, color:DS.text }}>TutorOS</span>
+                    <span style={{ fontSize:13, fontWeight:700, color:DS.text }}>All Aces</span>
                   </div>
                   <div style={{ fontSize:18, fontWeight:800, color:DS.text, letterSpacing:'-0.3px' }}>Student Progress Report</div>
                   <div style={{ fontSize:12, color:DS.muted, marginTop:2 }}>Spring Term 2026 · Generated 25 April 2026</div>

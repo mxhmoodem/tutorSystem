@@ -1,8 +1,8 @@
-# Klasio / TutorOS — Full Repository Inventory
+# All Aces — Full Repository Inventory
 
 > **Read-only discovery report.** A complete map of every role, page, component, feature, action, data shape and dangling reference in the repo as it stands. Nothing here was changed. Where I inferred intent it is labelled **(inferred)**.
 >
-> **Verified against the code: September 2026.** This file is cited by `docs/klasio-development-plan.md` as the behavioural spec, so it has to stay true. Since the first pass the comms and timesheet stores were bumped, lesson plans gained persistence, the register was rebuilt on its own store, the Materials library landed, the three homework counts were unified, and a solo-tutor demo account was added — all folded in below. Re-verify the store-key table in §5 first when in doubt; it drifts fastest.
+> **Verified against the code: September 2026.** This file is cited by `docs/all-aces-development-plan.md` as the behavioural spec, so it has to stay true. Since the first pass the comms and timesheet stores were bumped, lesson plans gained persistence, the register was rebuilt on its own store, the Materials library landed, the three homework counts were unified, and a solo-tutor demo account was added — all folded in below. Re-verify the store-key table in §5 first when in doubt; it drifts fastest.
 
 ## How the app is built (orientation)
 
@@ -24,7 +24,7 @@ Roles are defined by `NAV_CONFIG` in [shared.jsx:395](shared.jsx#L395) (four UI 
 | **superadmin** ("Platform Owner", `#7C3AED`) | [shared.jsx:396](shared.jsx#L396); persona `Marcus Hale` (`u_marcus`) | `superadmin` / `dashboard` → `SuperAdminDashboard` | Overview, Centres, Users, Revenue, Pricing, Engagement, Announcements, Support sessions, Security & Audit, System Health, Storage, Platform Controls, Settings | Platform-wide. Looks inside a tenant only through a time-boxed support session (support-email ref + reason, ≤ 60 min — [SAImpersonationBanner](SuperAdmin.jsx#L3050), `tutoros.impersonation.v1`). Announces to account admins only; no Messages surface. Edits both audiences' plans, trials and codes (Pricing) and the flags and platform switches (Platform Controls). |
 | **admin** ("Centre Admin" / "Account Owner", `DS.accent`) | [shared.jsx:412](shared.jsx#L412); persona `Lisa Chen` (`lisa.chen@brightminds.co.uk`) | `admin` / `dashboard` → `AdminDashboard` | Dashboard; **Account tier (owner-only):** Centres, Plans & Billing, Storage; **Centre tier:** People (Students, Staff, People & Invites), Academic (Classes, Subjects, Timetable, Attendance, Resources), Operations (Invoices, Timesheets, Reports, Safeguarding), Communication (Announcements, Messages), Settings | Account-tier items gated by `isAccountOwner` ([permissions.jsx:95](permissions.jsx#L95)); non-owner admin sees `AccountLocked`. Owner label swaps to "Account Owner" in topbar. Can grant/revoke Admin+Teacher, transfer ownership. |
 | **teacher** ("Teacher", `#0891B2`) | [shared.jsx:452](shared.jsx#L452); persona `Heebz A` (`t1`, `s.clarke@centre.co.uk`) | `teacher` / `dashboard` → `TeacherDashboard` | Dashboard, Teaching (Timetable, My Classes, My Students, Lesson Planner, Resources), Student work (Attendance, Homework [Assignments/Analytics], Progress, Tracking, Reports, Timesheets), Communication (Announcements, Messages), Settings | Scoped to classes where assigned (the class-assignment JOIN in [teacherMetrics.jsx](teacherMetrics.jsx)). Read-only student profile (no Fees/Account tabs). |
-| **student** ("Student", `#43b190`) | [shared.jsx:474](shared.jsx#L474); persona `Oliver Chen` (`s_oliver`/`s2`/`u_oliver`) | `student` / `dashboard` → `StudentDashboard` | Overview, Homework (Assignments/Submitted/Results), My Progress, Sessions, Reports, Communications, Settings | Read-only own data. No account-tier concepts. Reads everything through `window.klasioStudent`. |
+| **student** ("Student", `#43b190`) | [shared.jsx:474](shared.jsx#L474); persona `Oliver Chen` (`s_oliver`/`s2`/`u_oliver`) | `student` / `dashboard` → `StudentDashboard` | Overview, Homework (Assignments/Submitted/Results), My Progress, Sessions, Reports, Communications, Settings | Read-only own data. No account-tier concepts. Reads everything through `window.allAcesStudent`. |
 | **parent / guardian** | Referenced only: `SA_ROLE_COUNTS.parent: 70` ([superAdmin.mock](mocks/superAdmin.mock.jsx#L85)); guardian fields on students; under-13 consent flow in Onboarding; `parentNotification`/`parentPortal` flags | — | **NONE** | **Referenced but not implemented as a view.** `design_extract/tuition-system/project/ParentPortal.jsx` exists but is NOT loaded by [index.html](index.html). Parent notifications marked "Coming soon" ([Reports.jsx:2577](Reports.jsx#L2577)). |
 
 **Assignable staff roles** are only `admin` + `teacher` ([permissions.jsx:25](permissions.jsx#L25)). Multi-role is supported: one identity holds several roles via several `ONB_MEMBERSHIPS` rows (e.g. Lisa = admin+teacher at `bm`), grouped into a `roles[]` array by `membersForCentre`. Account ownership is **derived** from `subscription.ownerUserId`, never stored on a person.
@@ -112,7 +112,7 @@ Everything people see outside the app, or instead of it. **One place to preview 
 | `homework` (`homework:analytics` still deep-links) | `TeacherHomework` (from Homework.jsx) | complete — Assignments ⇄ Analytics is a header toggle, not a sidebar sub-item |
 | `attendance` | `TeacherAttendancePage` ([:784](TeacherPages.jsx#L784)) | complete (register + `TimesheetCapture`) |
 | `timesheet` | `TeacherTimesheetPage` ([Timesheets.jsx:647](Timesheets.jsx#L647)) | complete |
-| `progress` | `TeacherProgressPage` | complete — all my classes or one: attainment (results) and homework (marked work) as separate series, "worth a look" list; reads `window.klasioScores` |
+| `progress` | `TeacherProgressPage` | complete — all my classes or one: attainment (results) and homework (marked work) as separate series, "worth a look" list; reads `window.allAcesScores` |
 | `tracking` | `TeacherTrackingPage` ([:2265](TeacherPages.jsx#L2265)) | complete |
 | `reports` | `TeacherReports` (from Reports.jsx) | complete |
 | `comms:announcements` / `comms:messages`, `settings` | shared (top-level nav items, no `comms` parent) | complete |
@@ -141,7 +141,7 @@ Everything people see outside the app, or instead of it. **One place to preview 
 | `Page` | [:1033](shared.jsx#L1033) | narrow, flush, style, className | component wrapper around `pageFrame` for new pages |
 | `DS` (tokens object) | [:35](shared.jsx#L35) | — | accent `#4F46E5`; live-mutated by `App` on accent change |
 | `Icon` / `PATHS` | [:114](shared.jsx#L114) | name, size, color, strokeWidth | icon library |
-| `KlasioMark` | [:131](shared.jsx#L131) | size, color | brand logo mark |
+| `BrandLogo` | [:131](shared.jsx#L131) | size, color | brand logo mark |
 | `Badge` | [:149](shared.jsx#L149) | variant, size | |
 | `StatusPill` / `STATUS_TONES` | [:210](shared.jsx#L210) | status, tone, dot | auto tone-mapping |
 | `Avatar` | [:231](shared.jsx#L231) | name, size, color | (also a **duplicate** `Avatar` in [Homework.jsx:4176](Homework.jsx#L4176)) |
@@ -153,26 +153,25 @@ Everything people see outside the app, or instead of it. **One place to preview 
 | `SearchInput` | [:1775](shared.jsx#L1775) | value, onChange, placeholder | |
 | `CentreSwitcher` | [:509](shared.jsx#L509) | centre, centres, onSwitchCentre, planUsage | sidebar bottom |
 | `Sidebar` / `NavItem` / `SubNavItem` | [:626](shared.jsx#L626) | role, active, badges, collapsed, accountOwner, centre… | dropdown nav + flyouts |
-| Term helpers `getCentreTerms`, `resolveActiveTerm`, `termStatus`, `termTodayISO` | [:1908-1942](shared.jsx#L1908) | | active-term resolution (migrates legacy single-term fields) |
 | **Table stack:** `Table`, `TableRow`, `TBodyRow`, `TablePagination`, `PagerBtn`, `SortChevron`, `RowActionsMenu`, `Checkbox` | [:1105-1445](shared.jsx#L1105) | col-defs | pagination/sort/kebab-menu system |
 | **Charts:** `Sparkline`, `LineChart`, `BarChart`, `ChartTooltip`, `RC`, `ScorePill` | [:1445-1594](shared.jsx#L1445) | | Recharts wrappers |
 | **Forms:** `Modal`, `Field`, `Input`, `Textarea`, `Select`, `Segmented`, `Checkbox`, `Toggle` (`{on}` presentational) | [:1594-1896](shared.jsx#L1594) | | shared inputs |
 | **Misc:** `EmptyState`, `Divider`, `CustomiseModal`, `useDashboardPrefs`, `shadeColor` | [:1796-1885](shared.jsx#L1796) | | dashboard customise + empty states |
 
-Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFrame, Page, Icon, Badge, StatusPill, Avatar, KPICard, StatCard, shadeColor, Sidebar, PageHeader, Btn, Card, Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId, Modal, Field, Input, Textarea, Select, Segmented, SearchInput, EmptyState, useDashboardPrefs, CustomiseModal, Toggle, termTodayISO, getCentreTerms, termStatus, resolveActiveTerm`. (Note: `KPICard`, `StatCard`, `CentreSwitcher` are used internally but **not** in this window export — available by lexical global only.)
+Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFrame, Page, Icon, Badge, StatusPill, Avatar, KPICard, StatCard, shadeColor, Sidebar, PageHeader, Btn, Card, Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId, Modal, Field, Input, Textarea, Select, Segmented, SearchInput, EmptyState, useDashboardPrefs, CustomiseModal, Toggle`. (Note: `KPICard`, `StatCard`, `CentreSwitcher` are used internally but **not** in this window export — available by lexical global only.)
 
 ### Selector / SoT layers (not components, but shared logic)
 | Module | Global | File |
 |---|---|---|
-| Centre metrics | `window.centreMetrics` + `window.klasioAudit` | [centreMetrics.jsx](centreMetrics.jsx) |
+| Centre metrics | `window.centreMetrics` + `window.allAcesAudit` | [centreMetrics.jsx](centreMetrics.jsx) |
 | Teacher metrics | `window.teacherMetrics` | [teacherMetrics.jsx](teacherMetrics.jsx) |
-| Grade model | `window.klasioGrades` | [teacherGrades.jsx](teacherGrades.jsx) |
-| Scores (decision #50) | `window.klasioScores` (`getStudentScoreSeries`, `attainmentSeries`, `classAssessments`, `classAttainment`, writes) + `window.studentAttainment(s)` | [assessments.jsx](assessments.jsx) |
-| Lessons (decision #47) | `window.klasioLessons` + `useLessons` | [lessons.jsx](lessons.jsx) |
-| Class change requests (decision #46) | `window.klasioClassRequests` + `useClassRequests`, `RequestClassModal`, `MyClassRequests`, `ClassRequestsQueue` | [ClassRequests.jsx](ClassRequests.jsx) |
-| Centre teaching policy | `window.klasioCentreSettings()` (teaching defaults, pupil grade display) | [Settings.jsx](Settings.jsx) |
-| Student SoT | `window.klasioStudent` (incl. `GradeChip`, `formatAttainment`) | [studentData.jsx](studentData.jsx) |
-| Class backgrounds (decision #63) | `window.klasioCovers` (registry, `classCover(cls)` = the one read path, `canChangeBackground`, `validateCoverSelection`) + `CoverArt`, `coverStyleVars`, `ClassBackgroundDialog` | [classCovers.jsx](classCovers.jsx) + generated icon data [classCoverIcons.js](classCoverIcons.js) (built by [scripts/class-covers/build-prototype-icons.mjs](scripts/class-covers/build-prototype-icons.mjs) from the kit in `class-covers-kit/`) |
+| Grade model | `window.allAcesGrades` | [teacherGrades.jsx](teacherGrades.jsx) |
+| Scores (decision #50) | `window.allAcesScores` (`getStudentScoreSeries`, `attainmentSeries`, `classAssessments`, `classAttainment`, writes) + `window.studentAttainment(s)` | [assessments.jsx](assessments.jsx) |
+| Lessons (decision #47) | `window.allAcesLessons` + `useLessons` | [lessons.jsx](lessons.jsx) |
+| Class change requests (decision #46) | `window.allAcesClassRequests` + `useClassRequests`, `RequestClassModal`, `MyClassRequests`, `ClassRequestsQueue` | [ClassRequests.jsx](ClassRequests.jsx) |
+| Centre teaching policy | `window.allAcesCentreSettings()` (teaching defaults, pupil grade display) | [Settings.jsx](Settings.jsx) |
+| Student SoT | `window.allAcesStudent` (incl. `GradeChip`, `formatAttainment`) | [studentData.jsx](studentData.jsx) |
+| Class backgrounds (decision #63) | `window.allAcesCovers` (registry, `classCover(cls)` = the one read path, `canChangeBackground`, `validateCoverSelection`) + `CoverArt`, `coverStyleVars`, `ClassBackgroundDialog` | [classCovers.jsx](classCovers.jsx) + generated icon data [classCoverIcons.js](classCoverIcons.js) (built by [scripts/class-covers/build-prototype-icons.mjs](scripts/class-covers/build-prototype-icons.mjs) from the kit in `class-covers-kit/`) |
 | Permissions | `window.hasRole/isAdmin/isAccountOwner/canManageRoles/canRevokeRole…` | [permissions.jsx](permissions.jsx) |
 
 ### Feature-specific components (selected)
@@ -248,11 +247,11 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 ### Homework
 - **Today:** Largest module ([Homework.jsx](Homework.jsx), 266KB) — full assign→attempt→submit→mark→return loop, MathLive equation editor, PDF question import, analytics, folders. Own store `homework_store_v9` with deterministic synthetic submissions.
 - **Pages:** `TeacherHomework`, `StudentHomework`, `HomeworkAnalytics` (a header lens toggle on the teacher page, decision #49).
-- **Centre defaults:** a new assignment starts from the centre's teaching defaults (`klasioCentreSettings().teachingDefaults` — attempts, due days, late, auto-mark, review, hold marks); there is no per-teacher layer.
-- **Effort series:** `klasioHomework.studentHomeworkSeries(studentId, {classLabel})` gives a pupil's marked homework as dated percentages — the homework series beside attainment.
+- **Centre defaults:** a new assignment starts from the centre's teaching defaults (`allAcesCentreSettings().teachingDefaults` — attempts, due days, late, auto-mark, review, hold marks); there is no per-teacher layer.
+- **Effort series:** `allAcesHomework.studentHomeworkSeries(studentId, {classLabel})` gives a pupil's marked homework as dated percentages — the homework series beside attainment.
 - **Roles:** teacher, student.
 - **Resolved (was "three homework truths"):** every tier now counts through one function, `getHomeworkCounts(store, scope)` ([Homework.jsx:2074](Homework.jsx#L2074)), scoped by `teacherId`, `studentId` or `classLabel`. `teacherMetrics`, `studentData`, the badges and the admin class card all call it, so the same number appears everywhere. The `homeworkFull` and `studentHomework` mocks survive only in the unloaded `design_extract/` tree.
-- **Release gate:** `marksReleased(assignment, submission)` is exported on `window.klasioHomework` and is the **only** implementation of "may this student see their marks" — any surface showing a pupil their own result asks here rather than re-deriving it.
+- **Release gate:** `marksReleased(assignment, submission)` is exported on `window.allAcesHomework` and is the **only** implementation of "may this student see their marks" — any surface showing a pupil their own result asks here rather than re-deriving it.
 
 ### Reports
 - **Today:** Student Reports & Teacher Feedback system (replaced AI feedback). Reporting rules/policy resolution, template maker, ratings (4-tier), PDF export. Store `reports_store_v2`. **Worklists (decision #51):** "Due this week" and "Overdue" are rail filters on the teacher page and the admin list (`DueWorklist`, from `computeUpcomingReports`), with a one-line `OverdueBanner` only while something is overdue; the teacher page has no stat cards and remembers grid/list in `klasio.reports.view`; "Start report" opens `NewReportModal` prefilled for that pupil. `UpcomingReportsPage` is gone; the admin keeps its governance stat band and upcoming card.
@@ -261,13 +260,13 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 - **Missing:** parent notification (future flag).
 
 ### Tracking & Lesson Planner
-- **Today:** Teacher Tracking is a Hub → Detail structure over a spreadsheet-style grid with keyboard navigation and typed columns. Column kinds are `score / checkbox / select / rating / text / grade / date`, with a live migration from the old `number` → `score` and `check` → `checkbox` names. A score column can **count as an assessment** (`countsAsAssessment` + `assessedOn`, "ASSESSED" in the header) — its marks feed attainment through `klasioScores`. **Lesson planner (decision #47):** reusable **lessons** (library) and **planned lessons** (a lesson for one class on one date, with notes and a reflection); plan from scratch or reuse, fork a separate copy, "also planned for" history; materials attach to the lesson.
-- **Stores:** `tutoros.tracking.v1` (grids) + `tutoros.tracking.recents.v1` (recently opened); `klasio.lessons.v1` (`{ lessons, deliveries }`, deliveries keyed `classId__date`, each with `shareWithClass` — pupils read only title/topic/objectives through `klasioLessons.pupilSummaryFor`; plans saved under the old `klasio.lessonPlans.v1` are migrated on first read).
+- **Today:** Teacher Tracking is a Hub → Detail structure over a spreadsheet-style grid with keyboard navigation and typed columns. Column kinds are `score / checkbox / select / rating / text / grade / date`, with a live migration from the old `number` → `score` and `check` → `checkbox` names. A score column can **count as an assessment** (`countsAsAssessment` + `assessedOn`, "ASSESSED" in the header) — its marks feed attainment through `allAcesScores`. **Lesson planner (decision #47):** reusable **lessons** (library) and **planned lessons** (a lesson for one class on one date, with notes and a reflection); plan from scratch or reuse, fork a separate copy, "also planned for" history; materials attach to the lesson.
+- **Stores:** `tutoros.tracking.v1` (grids) + `tutoros.tracking.recents.v1` (recently opened); `klasio.lessons.v1` (`{ lessons, deliveries }`, deliveries keyed `classId__date`, each with `shareWithClass` — pupils read only title/topic/objectives through `allAcesLessons.pupilSummaryFor`; plans saved under the old `klasio.lessonPlans.v1` are migrated on first read).
 - **Roles:** teacher only — trackers are internal working data and no student surface reads them.
 - **Note:** tracker cells are keyed by **student name**, like the register.
 
 ### Settings
-- **Today:** Per-role tabbed settings for staff (`settings_store_v1`): shared Account/Notifications/Appearance + one role-specific tab (Platform/Centre/Teaching). Pupils get **one page with no tabs** (`StudentSettingsPage`, decision #61): read-only account, change PIN/password, in-app notification topics (`klasio.studentNotifPrefs.v1`, obeyed by the bell) and a subject access request (`klasio.dataRequests.v1`, 13+, decision #62). Centre tab also has **Pupil privacy** — class averages, rank and its minimum age (`admin.privacy`, read by `window.klasioPrivacy()`, decision #59). Centre tab owns the term schedule, live accent (`window.__setAccent`), **Teaching defaults** (decision #53) and **What pupils see** — percentage / indicative grade / both (decision #54). The teacher's Teaching tab is **When I can teach** (availability + blackout dates, decision #55), their alerts, and a read-only view of the centre's homework defaults — the old grading-scale and working-hours fields are gone. Dual Admin/Teacher view switch lives here.
+- **Today:** Per-role tabbed settings for staff (`settings_store_v1`): shared Account/Notifications/Appearance + one role-specific tab (Platform/Centre/Teaching). Pupils get **one page with no tabs** (`StudentSettingsPage`, decision #61): read-only account, change PIN/password, in-app notification topics (`klasio.studentNotifPrefs.v1`, obeyed by the bell) and a subject access request (`klasio.dataRequests.v1`, 13+, decision #62). Centre tab also has **Pupil privacy** — class averages, rank and its minimum age (`admin.privacy`, read by `window.allAcesPrivacy()`, decision #59). Centre tab owns the live accent (`window.__setAccent`), **Teaching defaults** (decision #53) and **What pupils see** — percentage / indicative grade / both (decision #54). The teacher's Teaching tab is **When I can teach** (availability + blackout dates, decision #55), their alerts, and a read-only view of the centre's homework defaults — the old grading-scale and working-hours fields are gone. Dual Admin/Teacher view switch lives here.
 - **Pages:** `SettingsPage` + tab components.
 - **Roles:** all. Plans/Billing & Storage **moved out** of Settings to Account tier.
 
@@ -302,13 +301,13 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | Function | File | Trigger | Does | Reads/Writes | Complete? |
 |---|---|---|---|---|---|
 | `centreMetrics.getActiveStudentCount` / `getClassEnrolments` / `getAtRiskStudents` / `getAttendanceWeek` / `getSessionsWeek` / `getCapacityUsed` / `getInvoiceRollup` / `getSeatUsage` / `getStoragePool` | [centreMetrics.jsx](centreMetrics.jsx) | render | **Every centre rollup.** At-risk thresholds **75/50/55**. | reads `admin_store_v4`, `tutoros.subscription.v2`, `tutoros.invoices.v1`; storage/plan lazily | ✅ |
-| `centreMetrics.audit` / `readAudit` (`window.klasioAudit`) | [:209](centreMetrics.jsx#L209) | security actions | append-only audit | `tutoros.audit.v1` (capped 500) | ✅ |
-| `teacherMetrics.getMyClasses/getMyStudents/getMetrics/getToMark/queryStudents/getAtRiskStudents` | [teacherMetrics.jsx](teacherMetrics.jsx) | render | **Teacher rollups via class-assignment JOIN.** At-risk **85/60** + declining **attainment** trend (from results). | reads `admin_store_v4`, `window.klasioHomework`, `window.klasioScores` | ✅ |
-| `klasioScores.getStudentScoreSeries/attainmentSeries/homeworkSeries/classAssessments/classAttainment` + `createAssessment/recordResults/setPublished` | [assessments.jsx](assessments.jsx) | render / Progress tab | **THE score selector** — attainment (results) and homework (marked work) as two series; null when a pupil has no results | `klasio.assessments.v1` (seeded from `SEED_ATTAINMENT_BASELINE`), tracker columns that count as assessments (`tutoros.tracking.v1`), `homework_store_v9` | ✅ |
-| `klasioGrades.scaleFor/pctToGrade/gradesFor/toneForGrade` | [teacherGrades.jsx](teacherGrades.jsx) | render | grade taxonomy resolution | in-module `GRADE_SCALES` | ✅ |
-| `klasioStudent.metrics.termAverage/attendanceOverall/homeworkSummary/resultsSummary`, `getContinueHomework`, `resolveTeacher`, `formatGrade`, `formatAttainment` | [studentData.jsx](studentData.jsx) | render | **Student rollups** — per-class scores are the pupil's **published** results; `formatAttainment` applies the centre's pupil grade display | `klasioScores`, `homework_store_v9` | ✅ |
+| `centreMetrics.audit` / `readAudit` (`window.allAcesAudit`) | [:209](centreMetrics.jsx#L209) | security actions | append-only audit | `tutoros.audit.v1` (capped 500) | ✅ |
+| `teacherMetrics.getMyClasses/getMyStudents/getMetrics/getToMark/queryStudents/getAtRiskStudents` | [teacherMetrics.jsx](teacherMetrics.jsx) | render | **Teacher rollups via class-assignment JOIN.** At-risk **85/60** + declining **attainment** trend (from results). | reads `admin_store_v4`, `window.allAcesHomework`, `window.allAcesScores` | ✅ |
+| `allAcesScores.getStudentScoreSeries/attainmentSeries/homeworkSeries/classAssessments/classAttainment` + `createAssessment/recordResults/setPublished` | [assessments.jsx](assessments.jsx) | render / Progress tab | **THE score selector** — attainment (results) and homework (marked work) as two series; null when a pupil has no results | `klasio.assessments.v1` (seeded from `SEED_ATTAINMENT_BASELINE`), tracker columns that count as assessments (`tutoros.tracking.v1`), `homework_store_v9` | ✅ |
+| `allAcesGrades.scaleFor/pctToGrade/gradesFor/toneForGrade` | [teacherGrades.jsx](teacherGrades.jsx) | render | grade taxonomy resolution | in-module `GRADE_SCALES` | ✅ |
+| `allAcesStudent.metrics.latestAverage/attendanceOverall/homeworkSummary/resultsSummary`, `getContinueHomework`, `resolveTeacher`, `formatGrade`, `formatAttainment` | [studentData.jsx](studentData.jsx) | render | **Student rollups** — per-class scores are the pupil's **published** results; `formatAttainment` applies the centre's pupil grade display | `allAcesScores`, `homework_store_v9` | ✅ |
 | `permissions.canRevokeRole/canGrantRole/isAccountOwner/adminCount/membersForCentre` | [permissions.jsx](permissions.jsx) | Team page mutations | role guardrails → `{ok,reason}` | `ONB_MEMBERSHIPS` | ✅ |
-| `klasioCovers.classCover(cls, subjects)` / `canChangeBackground(actor, cls)`; store `setClassBackground(classId, selection, actor)` | [classCovers.jsx](classCovers.jsx), [AdminPages.jsx](AdminPages.jsx) | render / Change background → Save | **A class's background** — resolves the stored choice or derives it from the subject (per class id); the write validates against the registry and allows an admin any class, a teacher only their own | `admin_store_v4` class `coverPresetId` / `coverIconId` | ✅ |
+| `allAcesCovers.classCover(cls, subjects)` / `canChangeBackground(actor, cls)`; store `setClassBackground(classId, selection, actor)` | [classCovers.jsx](classCovers.jsx), [AdminPages.jsx](AdminPages.jsx) | render / Change background → Save | **A class's background** — resolves the stored choice or derives it from the subject (per class id); the write validates against the registry and allows an admin any class, a teacher only their own | `admin_store_v4` class `coverPresetId` / `coverIconId` | ✅ |
 
 ### Stores (localStorage hooks)
 | Hook / writer | File | Key | Writes |
@@ -319,9 +318,9 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | `usePlansStore` / plan codes | Plans.jsx | `tutoros.plans.v1` / `tutoros.plancodes.v1` | catalogue + override-code CRUD/redeem |
 | `usePlatformTrialStore` | Plans.jsx | `tutoros.trial.v1` | free trial per audience `{ centre, solo }` (enabled/days/planId/requireCard/onEnd); an old flat blob reads as the centre offer |
 | `useReportsStore` | Reports.jsx | `reports_store_v2` | report CRUD, config, templates |
-| `useSettingsStore` | Settings.jsx | `settings_store_v1` | per-role staff settings, centre terms, centre `teachingDefaults` + `pupilGradeDisplay`, `admin.privacy` (pupil privacy flags) |
+| `useSettingsStore` | Settings.jsx | `settings_store_v1` | per-role staff settings, centre `teachingDefaults` + `pupilGradeDisplay`, `admin.privacy` (pupil privacy flags) |
 | Pupil notification topics | Settings.jsx | `klasio.studentNotifPrefs.v1` | per pupil: homeworkDue / marksReleased / announcements / messages (in-app; under-13 default off) |
-| Pupil data requests | Settings.jsx | `klasio.dataRequests.v1` | pupil-filed SARs (`window.klasioDataRequests`); admin bell item + owner DSAR queue |
+| Pupil data requests | Settings.jsx | `klasio.dataRequests.v1` | pupil-filed SARs (`window.allAcesDataRequests`); admin bell item + owner DSAR queue |
 | Teacher My Classes view | TeacherPages.jsx | `klasio.teacherClasses.view` | per-device list/grid preference |
 | `useComms` | Communications.jsx | `tutoros.comms.v3` (+ `tutoros.comms.pins.v1`, `tutoros.notifs.dismissed.v1`) | announcements/messages/flags/config |
 | `useStorageStore` | Storage.jsx | `tutoros.storage.v1` | files, R2 config, add-on blocks |
@@ -333,7 +332,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | Resources | Resources.jsx | `klasio.resources.v4` (+ `.view` / `.sort` / `.bannerDismissed`) | resources (incl. `owner_kind`, `centre_id`), shares, access requests, links (`lesson` / `homework`), usage events, versions, folders + folder items |
 | Lessons + planned lessons | lessons.jsx | `klasio.lessons.v1` | `{ lessons, deliveries }` — reusable lessons and `classId__date` deliveries (notes, reflection); migrates the old `klasio.lessonPlans.v1` |
 | Assessments + results | assessments.jsx | `klasio.assessments.v1` | assessments per class, marks per pupil, published flags (incl. for tracker-sourced assessments) |
-| Predicted & target grades | assessments.jsx | `klasio.targets.v1` | `window.klasioTargets` — one row per pupil per subject (decision #28), set on the class Progress tab; read by the student surface, admin profile and new reports |
+| Predicted & target grades | assessments.jsx | `klasio.targets.v1` | `window.allAcesTargets` — one row per pupil per subject (decision #28), set on the class Progress tab; read by the student surface, admin profile and new reports |
 | Class change requests | ClassRequests.jsx | `klasio.classRequests.v1` | teacher requests (kind, details, status, decision note, result class) |
 | Active student | studentData.jsx | `klasio.activeStudent` | which pupil the student demo is viewing (StudentSwitcher) |
 | Remembered centre | Auth.jsx | `tutoros.lastCentre` | prefills the centre code on the login form |
@@ -352,7 +351,7 @@ Full shared export at [shared.jsx:1945](shared.jsx#L1945): `DS, LAYOUT, pageFram
 | `window.__registerSession` / `__classPrefill` / `__classesPane` / `__classTab` | TeacherDashboard, ClassRequests, AdminDashboard, TeacherPages | deep links | open one session's register / create-class prefilled from a request / the Classes Requests view / a class-detail tab |
 | `window.__setAccent/__getAccent` | [:444](index.html#L444) | Settings→Appearance | live accent bridge |
 | `window.__setCentre/__getCentre` | [:460](index.html#L460) | sidebar switcher | active centre |
-| `buildCrumbs`, `readTermIndicator`, `normalizePage` | [:161](index.html#L161)/[:205](index.html#L205)/[:520](index.html#L520) | render | breadcrumbs, term chip, page normalisation |
+| `buildCrumbs`, `normalizePage` | [:161](index.html#L161)/[:520](index.html#L520) | render | breadcrumbs, page normalisation |
 
 **Metric-computing functions (every independent count of the "same" number) — see §7.**
 
@@ -370,7 +369,7 @@ Entities live as `mocks/*.mock.jsx` globals (seed) → localStorage store (live)
 | **Subject** | `id, name, level, color, description` | `SEED_SUBJECTS` [:133](mocks/adminPages.mock.jsx#L133) | classes/subjects, grade scale lookup | admin store | `admin_store_v4` |
 | **Dimensions** | `{id,name}` lists: `SEED_YEAR_GROUPS`, `SEED_LEVELS`, `SEED_EXAM_BOARDS` | [:154-174](mocks/adminPages.mock.jsx#L154) | AddClassPage | admin store | `admin_store_v4` |
 | **allStudents** | `{name, year, subjects[], attendance, hw, status, teacher, lastSeen}` — **flat mirror of SEED_STUDENTS w/ "Ms. Clarke" naming**; read by nothing | [adminPages.mock](mocks/adminPages.mock.jsx) | — (dead) | — | — (mock only) |
-| **Assessment / result** | assessment `{id, classId, subject, title, assessedOn, maxMarks, published, source: manual\|tracker}`; results `{[assessmentId]: {[studentId]: {marks}}}`. Seeded from `SEED_ATTAINMENT_BASELINE` + `ASSESSMENT_TEMPLATES` (the old roster `score` values seed results only — no screen reads them) | [assessments.mock](mocks/assessments.mock.jsx) | every progress / attainment surface via `klasioScores` | assessments store | `klasio.assessments.v1` |
+| **Assessment / result** | assessment `{id, classId, subject, title, assessedOn, maxMarks, published, source: manual\|tracker}`; results `{[assessmentId]: {[studentId]: {marks}}}`. Seeded from `SEED_ATTAINMENT_BASELINE` + `ASSESSMENT_TEMPLATES` (the old roster `score` values seed results only — no screen reads them) | [assessments.mock](mocks/assessments.mock.jsx) | every progress / attainment surface via `allAcesScores` | assessments store | `klasio.assessments.v1` |
 | **Class change request** | `{id, centreId, classId?, kind(new_class/schedule/room/enrolment/cancel/other), body, details, requestedBy, status(open/actioned/declined), decisionNote, resultClassId}` | `CLASS_REQUEST_SEED` (adminPages.mock) | My Classes, class Settings, admin Classes → Requests, admin dashboard alert, Classes nav badge | requests store | `klasio.classRequests.v1` |
 | **Teaching availability** | `{[teacherId]: {weekly: {Monday: [{from,to}]…}, blackouts: [{id,from,to,note}], setBy, updatedAt}}` | `SEED_AVAILABILITY` (adminPages.mock) | Settings → Teaching, teacher profile, create-class warning, cover pickers | admin store | `admin_store_v4` |
 | **Centre profile** | `id, accountId, name, logo, brandAccent, contactEmail/Phone, address, city, region` | `CENTRE_PROFILES` [centreProfile.mock](mocks/centreProfile.mock.jsx) | `getCentreProfile` | (merged over by subscription centre row) | seed |
@@ -416,7 +415,7 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 **Sanctioned (single-source within their tier):**
 - Centre/admin: `centreMetrics.*` — at-risk **75% / 50% / 55%** ([centreMetrics.jsx:120](centreMetrics.jsx#L120)). Used by AdminDashboard.
 - Teacher: `teacherMetrics.*` — at-risk **85% / 60% + declining** ([teacherMetrics.jsx:104](teacherMetrics.jsx#L104)).
-- Student: `klasioStudent.metrics.*` ([studentData.jsx:119](studentData.jsx#L119)).
+- Student: `allAcesStudent.metrics.*` ([studentData.jsx:119](studentData.jsx#L119)).
 
 ⚠️ **The admin and teacher at-risk definitions deliberately disagree (75/50/55 vs 85/60)** — documented, but means "at-risk count" differs by who's looking.
 
@@ -430,16 +429,16 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 ### Grades / taxonomy — formats in use
 | Format | Where |
 |---|---|
-| GCSE **9–1** (+U) | `klasioGrades.GRADE_SCALES.GCSE` — canonical |
-| A-Level **A\*–E** (+U) | `klasioGrades.GRADE_SCALES['A-Level']`; student predicted grades |
-| KS3 **descriptors** (Mastered→Below) | `klasioGrades.GRADE_SCALES.KS3` |
-| Raw **%** scores | assessment results (attainment) and homework marks, two separate series from `klasioScores` — no stored roster score; banded to grades only via `pctToGrade` (indicative), shown to pupils per the centre's pupil grade display |
+| GCSE **9–1** (+U) | `allAcesGrades.GRADE_SCALES.GCSE` — canonical |
+| A-Level **A\*–E** (+U) | `allAcesGrades.GRADE_SCALES['A-Level']`; student predicted grades |
+| KS3 **descriptors** (Mastered→Below) | `allAcesGrades.GRADE_SCALES.KS3` |
+| Raw **%** scores | assessment results (attainment) and homework marks, two separate series from `allAcesScores` — no stored roster score; banded to grades only via `pctToGrade` (indicative), shown to pupils per the centre's pupil grade display |
 | Free-text **predicted letters** (A*/A/B/C/D) | `studentProgress[].predicted` (teacherDashboard.mock), `studentSelf.subjects[].predicted`, enrolment `predictedGrade` |
-| Report **4-tier rating** (excellent/good/satisfactory/needs_improvement) | `_FOURTIER` / `RPT_FOURTIER` (reports.mock/Reports.jsx) — a **separate taxonomy** from klasioGrades |
-| Homework A–F off % (legacy) | noted as removed in favour of klasioGrades ([teacherGrades.jsx:6](teacherGrades.jsx#L6)) |
+| Report **4-tier rating** (excellent/good/satisfactory/needs_improvement) | `_FOURTIER` / `RPT_FOURTIER` (reports.mock/Reports.jsx) — a **separate taxonomy** from allAcesGrades |
+| Homework A–F off % (legacy) | noted as removed in favour of allAcesGrades ([teacherGrades.jsx:6](teacherGrades.jsx#L6)) |
 
 ### Brand / entity strings
-- **Two product names coexist:** UI/brand = **"Klasio"** ([index.html title](index.html#L6), `BRAND.name` [superAdmin.mock:19](mocks/superAdmin.mock.jsx#L19), announcement copy). Internal plumbing = **"TutorOS"/"tutoros"**: every localStorage key (`tutoros.*`), synthetic student emails (`*.students.tutoros.app`), audit global `window.klasioAudit` (Klasio) vs keys (tutoros), R2 bucket `tutoros-prod-eu`, and the whole `design_extract/tuition-system/` tree.
+- **Product name vs infra identifiers:** UI/brand = **"All Aces"** ([index.html title](index.html#L6), `BRAND.name` in [brand.js](brand.js), announcement copy). Infra identifiers keep older prefixes until the domain and accounts move: every localStorage key (`tutoros.*`, `klasio.*`), synthetic student emails (`*.students.tutoros.app`) and R2 bucket `tutoros-prod-eu`.
 - **Accent hex divergence:** `DS.accent = #4F46E5` (indigo) is the code default, but `TWEAK_DEFAULTS.accent = #43b190` (green) ([index.html:154](index.html#L154)) and the student role color is also `#43b190`. Raw hexes appear inline throughout (teacher `#0891B2`, subject colors, `TONE_RAMP`) rather than a single token.
 - Historical divergent centre names ("Hillcrest", "Brighton Academy of Excellence", "BrightPath", "Bright Minds") were consolidated into `CENTRE_PROFILES` — but "BrightPath" still survives in the student email `oliver.chen@student.brightpath.edu` ([studentData.jsx:33](studentData.jsx#L33)) and as an SA account.
 
@@ -450,10 +449,7 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 - **Teacher names reused as SA account owners:** `David Park`, `Marcus Webb`, `Priya Nair`, `Helen Yoo`, `Aisha Begum`, `Grace Okonkwo` all appear both as `bm`/roster teachers **and** as owners of unrelated platform accounts in `SA_ACCOUNTS` — cosmetically confusing across the superadmin/tenant boundary.
 - **Dr. Hannah Owens / Dr. Owens** (student homework/sessions teacher for Chemistry) does not exist in the roster or enrolments (studentData resolves Chemistry → "Mr. David Park"). Divergent.
 
-### Term / active-term context
-- **Header chip** ([index.html:205](index.html#L205)): `readTermIndicator` reads `settings_store_v1` admin.centre terms → `resolveActiveTerm(getCentreTerms(c))` (date-driven, real).
-- **Teacher** (`teacherMetrics.getCurrentTerm` [teacherMetrics.jsx:48](teacherMetrics.jsx#L48)): tries `window.readTermIndicator` — **but `readTermIndicator` is a local const in index.html, never assigned to `window`** — so it **always falls back** to hardcoded `{id:'summer-2026', name:'Summer Term 2026'}`.
-- **Student** (`klasioStudent.activeTerm` [studentData.jsx:43](studentData.jsx#L43)): hardcoded "Summer Term · Week 2" + an April 2026 calendar with demo "today = 23 Apr".
+### Clock context
 - **Homework** dates are relative to real `new Date()` (evergreen), while **comms** anchors "today" to `2026-06-18` and **timesheets** to late June 2026, and **student** to April 2026. Four different "today"s.
 
 ---
@@ -461,10 +457,9 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 ## 8. Gaps, Dangling References & TODOs
 
 ### Referenced but missing
-- **`window.readTermIndicator`** consumed by `teacherMetrics.getCurrentTerm` is never defined on `window` → silent fallback (see §7).
 - **Parent/guardian portal & role:** `ParentPortal.jsx` exists only under `design_extract/` and is not loaded; `parentNotification`/`parentPortal` are future flags; `SA_ROLE_COUNTS.parent` is counted but has no views.
 - **Timesheet `approvedBy: 'a1'`** and **`centreId: 'centre-001'`** ([timesheets.mock:22](mocks/timesheets.mock.jsx#L22)) reference an admin id and centre id that exist nowhere else (roster admins are keyed by email; the tenant is `bm`).
-- **`design_extract/` tree** (old `TutorOS.html`, `tweaks-panel.jsx`, per-role `.jsx`, `chat1.md`, a binary `design`/`design.gz`) is legacy snapshot, unreferenced by the app.
+- **`design_extract/` tree** (old `AllAces.html`, `tweaks-panel.jsx`, per-role `.jsx`, `chat1.md`, a binary `design`/`design.gz`) is legacy snapshot, unreferenced by the app.
 
 ### Stubs & placeholders
 - AdminDashboard `outstandingInvoices = []` (TODO wire top overdue) ([AdminDashboard.jsx:478](AdminDashboard.jsx#L478)). `todaySessions` is now derived and no longer a stub.
@@ -475,11 +470,11 @@ This is the biggest structural risk. There are **three sanctioned selector tiers
 - ~~"Request a class" writes an audit line and tells the teacher it was sent~~ — **fixed**: a real request lands in the admin Classes queue (decision #46).
 - ~~Progress is fabricated (position-in-list scores, a hardcoded A-Level grade spread)~~ — **fixed**: attainment derives from assessment results (decision #50).
 - ~~Teacher Settings "grading scale" and "working hours" are read by nothing~~ — **fixed**: replaced by the centre's pupil grade display and teaching availability (#54, #55).
-- ~~`studentData.homeworkSummary` TODO: unify with the Homework store~~ — **fixed**: it delegates to `klasioHomework.getHomeworkCounts` / `marksReleased`.
+- ~~`studentData.homeworkSummary` TODO: unify with the Homework store~~ — **fixed**: it delegates to `allAcesHomework.getHomeworkCounts` / `marksReleased`.
 
 ### Dead / unused code
 - **`allStudents`** (adminPages.mock) — legacy flat roster mirror of `SEED_STUDENTS` with different ("Ms. Clarke") teacher naming; imported by 3 files but superseded by the store roster. Candidate for removal.
-- **`studentSelf`** and **`studentSessions`** (studentDashboard.mock) — **not referenced** by any page file (StudentDashboard now reads `klasioStudent`). Dead.
+- **`studentSelf`** and **`studentSessions`** (studentDashboard.mock) — **not referenced** by any page file (StudentDashboard now reads `allAcesStudent`). Dead.
 - **`CentreSetupPage`** (Onboarding.jsx) — explicitly "DEPRECATED / no longer routed".
 - Legacy teacher-view mocks (`teacherClasses`, `homeworkFull`, `teacherAllClasses`) partly superseded by `teacherMetrics` but still consumed by some TeacherPages screens — mixed live/mock.
 
@@ -523,12 +518,12 @@ Three left, all on dashboards: [AdminDashboard.jsx:478](AdminDashboard.jsx#L478)
 
 ## Biggest gaps to plan around
 
-1. **No unified metrics layer across tiers.** Three sanctioned selector layers (`centreMetrics` 75/50/55, `teacherMetrics` 85/60, `klasioStudent`) deliberately disagree on at-risk, and the solo demo adds a fourth rule ("worth a look"). *Per-teacher counts*, *SA platform counts* and *financials* are still each computed independently from hardcoded mocks. Homework is the one that got fixed — `getHomeworkCounts` is now the single source — and it shows the shape of the remedy for the rest: one scoped function per figure, called by every tier.
+1. **No unified metrics layer across tiers.** Three sanctioned selector layers (`centreMetrics` 75/50/55, `teacherMetrics` 85/60, `allAcesStudent`) deliberately disagree on at-risk, and the solo demo adds a fourth rule ("worth a look"). *Per-teacher counts*, *SA platform counts* and *financials* are still each computed independently from hardcoded mocks. Homework is the one that got fixed — `getHomeworkCounts` is now the single source — and it shows the shape of the remedy for the rest: one scoped function per figure, called by every tier.
 
 2. **Identity & tenant keys are not canonical.** Same humans carry multiple ids (`t1`/`t_clarke`, `s2`/`s_oliver`/`u_oliver`), `Class.teacher` is name-keyed while timesheets/homework are id-keyed, and tenant ids fork (`bm` vs `centre-001` vs `ctr_bm_london` vs `acc_brightminds`). Cross-module joins are fragile.
 
 3. **Parent/guardian is a phantom role.** Counted, consented (under-13), and notified "soon", but has zero implemented views — a whole persona is scaffolding only.
 
-4. **Brand and theming are split-brained.** "Klasio" (UI) vs "tutoros" (every storage key, synthetic email, bucket) plus two default accents (`#4F46E5` code vs `#43b190` tweaks/student) and raw hexes inline — a rename or re-theme touches dozens of scattered literals.
+4. **Brand and theming are split-brained.** "All Aces" (UI) vs "tutoros" (every storage key, synthetic email, bucket) plus two default accents (`#4F46E5` code vs `#43b190` tweaks/student) and raw hexes inline — a rename or re-theme touches dozens of scattered literals.
 
-5. **Term/context and "today" have no single source.** The header reads real term config, but teacher term silently dead-falls to a hardcoded value (broken `window.readTermIndicator` reference), and student/comms/timesheet/homework each anchor a different "today" (April vs June 2026 vs real clock). Time-relative UI won't reconcile.
+5. **"Today" has no single source.** Student/comms/timesheet/homework each anchor a different "today" (April vs June 2026 vs real clock). Time-relative UI won't reconcile.

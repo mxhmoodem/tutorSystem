@@ -1,10 +1,10 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Settings
+//  All Aces — Settings
 //  One tabbed Settings page per STAFF role. The first few tabs ("Account",
 //  "Notifications", "Appearance") are common to every staff role; the final
 //  tab is role-specific:
 //    superadmin → Platform Defaults   (new-centre defaults, billing, retention)
-//    admin      → Centre              (centre profile, branding, term, invoicing,
+//    admin      → Centre              (centre profile, branding, invoicing,
 //                                      pupil privacy)
 //    teacher    → Teaching            (alerts, teaching availability)
 //  A pupil gets ONE page with no tabs (StudentSettingsPage, decision #61):
@@ -38,6 +38,11 @@ function setLoad() {
       out[role][section] = { ...seed[role][section], ...((raw[role] || {})[section] || {}) };
     });
   });
+  // The centre term schedule was removed; drop it (and the older single-term
+  // fields) from saved blobs so nothing reads a stale term back.
+  if (out.admin && out.admin.centre) {
+    ['terms', 'term', 'termStart', 'termEnd'].forEach(k => { delete out.admin.centre[k]; });
+  }
   return out;
 }
 function setSave(store) {
@@ -48,14 +53,14 @@ function setSave(store) {
 // defaults, the pupil-facing grade display). Centre decisions, not teacher
 // preferences: two teachers at one centre start from the same rules and pupils see
 // results the same way (decisions #53/#54; production: centre_settings).
-window.klasioCentreSettings = () => (setLoad().admin || {}).centre || {};
+window.allAcesCentreSettings = () => (setLoad().admin || {}).centre || {};
 
 // Pupil privacy (decisions #29 / #59) — what a pupil may see about their standing
 // against classmates. Both default OFF (AADC): a pupil sees their own results and
 // trend, never where they sit. Production: centre_privacy_settings, typed and
 // audited, read through privacy_flag().
 const PRIVACY_DEFAULTS = { showRankToStudents: false, rankMinAge: 13, showClassAverageToStudents: false };
-window.klasioPrivacy = () => ({ ...PRIVACY_DEFAULTS, ...((setLoad().admin || {}).privacy || {}) });
+window.allAcesPrivacy = () => ({ ...PRIVACY_DEFAULTS, ...((setLoad().admin || {}).privacy || {}) });
 
 function useSettingsStore(role) {
   const [store, setStore] = React.useState(setLoad);
@@ -395,7 +400,7 @@ const AppearanceTab = ({ data, set, role, wide }) => {
     </SettingsSection>
   );
   const themeCard = (
-    <SettingsSection title="Theme" subtitle="Personalise how Klasio looks for you" icon="grid">
+    <SettingsSection title="Theme" subtitle={`Personalise how ${BRAND.name} looks for you`} icon="grid">
       <div style={{ display: 'flex', gap: 10, padding: '12px 0', borderBottom: `1px solid ${DS.border}` }}>
         <ThemeOpt id="light" label="☀ Light" />
         <ThemeOpt id="dark" label="🌙 Dark" />
@@ -502,7 +507,7 @@ const PlatformTab = ({ data, set, wide }) => {
   const billing = (
     <SettingsSection title="Billing & data" subtitle="Platform-wide policies" icon="invoice">
       <Field label="Billing contact email" style={{ padding: '10px 0 0' }}>
-        <Input type="email" value={p.billingEmail || (window.BRAND && window.BRAND.billingEmail) || ''} onChange={e => set('platform', 'billingEmail', e.target.value)} />
+        <Input type="email" value={p.billingEmail || BRAND.billingEmail || ''} onChange={e => set('platform', 'billingEmail', e.target.value)} />
       </Field>
       {/* Auto-suspend feeds the Revenue → Failed Payments dunning workflow: once
           an invoice is unpaid past the grace period, the "Suspend account" step
@@ -539,74 +544,6 @@ const PlatformTab = ({ data, set, wide }) => {
     </SettingsSection>
   );
   return <SplitLayout wide={wide} left={support} right={<>{defaults}{billing}</>} />;
-};
-
-// Small status pill for a term row (resolved from today's date).
-const TermStatusPill = ({ status }) => {
-  const map = {
-    active:   { variant: 'success', label: 'Active now' },
-    upcoming: { variant: 'info',    label: 'Upcoming' },
-    ended:    { variant: 'default', label: 'Ended' },
-    draft:    { variant: 'warning', label: 'Set dates' },
-  };
-  const m = map[status] || map.draft;
-  return <Badge variant={m.variant}>{m.label}</Badge>;
-};
-
-// Academic-term schedule editor — a repeatable list of named terms with
-// start/end dates. The header indicator (index.html) auto-selects whichever
-// term covers today, so admins configure the year once and each term applies
-// on its own start date without anyone flipping a switch.
-const TERM_COLS = 'minmax(0,1fr) 136px 136px 92px 30px';
-const TermsEditor = ({ terms, onChange }) => {
-  const today = termTodayISO();
-  const list = terms || [];
-  const newId = () => 't_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const patch = (id, key, value) =>
-    onChange(list.map(t => (t.id === id ? { ...t, [key]: value } : t)));
-  const remove = (id) => onChange(list.filter(t => t.id !== id));
-  const add = () => onChange([...list, { id: newId(), name: '', start: '', end: '' }]);
-
-  const colLabel = { fontSize: 12, fontWeight: 600, color: DS.sub };
-  return (
-    <div>
-      {list.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: TERM_COLS, gap: 12, padding: '6px 0 4px' }}>
-          <span style={colLabel}>Term name</span>
-          <span style={colLabel}>Starts</span>
-          <span style={colLabel}>Ends</span>
-          <span style={colLabel}>Status</span>
-          <span />
-        </div>
-      )}
-      {list.map((t, i) => (
-        <div key={t.id} style={{
-          display: 'grid', gridTemplateColumns: TERM_COLS, gap: 12, alignItems: 'center',
-          padding: '8px 0', borderTop: i === 0 ? 'none' : `1px solid ${DS.border}`,
-        }}>
-          <Input value={t.name || ''} placeholder="Autumn Term 2026"
-            onChange={e => patch(t.id, 'name', e.target.value)} />
-          <Input type="date" value={t.start || ''} onChange={e => patch(t.id, 'start', e.target.value)} />
-          <Input type="date" value={t.end || ''} onChange={e => patch(t.id, 'end', e.target.value)} />
-          <TermStatusPill status={termStatus(t, today)} />
-          <button type="button" onClick={() => remove(t.id)} title="Remove term" style={{
-            background: 'none', border: 'none', cursor: 'pointer', color: DS.faint,
-            padding: 6, borderRadius: 7, display: 'flex', justifySelf: 'center',
-          }}>
-            <Icon name="trash" size={15} />
-          </button>
-        </div>
-      ))}
-      {list.length === 0 && (
-        <div style={{ fontSize: 12.5, color: DS.muted, padding: '10px 0' }}>
-          No terms set yet — add your first one below.
-        </div>
-      )}
-      <div style={{ paddingTop: 14 }}>
-        <Btn variant="secondary" small icon="plus" onClick={add}>Add term</Btn>
-      </div>
-    </div>
-  );
 };
 
 // Working hours & pay — centre pay policy (lives in the timesheet store config so the
@@ -678,7 +615,7 @@ const WorkingHoursPaySection = () => {
   );
 };
 
-// Admin → Centre (centre profile, branding, term schedule, invoicing defaults)
+// Admin → Centre (centre profile, branding, invoicing defaults)
 const CentreTab = ({ data, set, wide }) => {
   const c = data.centre || {};
 
@@ -687,7 +624,7 @@ const CentreTab = ({ data, set, wide }) => {
   // read everywhere via centreMetrics.getCentreProfile. Editing it HERE is the
   // only editor — writes go to the subscription store, so the topbar chip,
   // sidebar switcher, invoice header and report PDFs all update at once.
-  // (Term schedule + invoicing defaults below stay centre-config in settings.)
+  // (Invoicing defaults below stay centre-config in settings.)
   const sub = window.useSubscriptionStore ? window.useSubscriptionStore() : null;
   const activeCentreId = window.__getCentre ? window.__getCentre() : ((window.ONB_CENTRE && window.ONB_CENTRE.id) || 'bm');
   const profile = window.centreMetrics ? window.centreMetrics.getCentreProfile(activeCentreId) : {};
@@ -771,15 +708,6 @@ const CentreTab = ({ data, set, wide }) => {
       </div>
     </SettingsSection>
   );
-  const termsCard = (
-    <SettingsSection
-      title="Academic terms"
-      subtitle="Set your term dates once — the header shows whichever term is running today and switches automatically as each begins"
-      icon="calendar"
-    >
-      <TermsEditor terms={getCentreTerms(c)} onChange={next => set('centre', 'terms', next)} />
-    </SettingsSection>
-  );
   const invoicingCard = (
     <SettingsSection title="Invoicing" subtitle="Defaults applied to new invoices" icon="invoice">
       <SetGrid>
@@ -794,7 +722,7 @@ const CentreTab = ({ data, set, wide }) => {
         <Field label="Invoice due (days)">
           <Input type="number" value={c.invoiceDueDays ?? 14} onChange={e => set('centre', 'invoiceDueDays', +e.target.value)} />
         </Field>
-        <Field label="VAT on parent invoices (%)" hint="Output tax you charge families on tuition — separate from your Klasio subscription VAT (Plans & Billing).">
+        <Field label="VAT on parent invoices (%)" hint={`Output tax you charge families on tuition — separate from your ${BRAND.name} subscription VAT (Plans & Billing).`}>
           <Input type="number" value={c.taxRate ?? 0} onChange={e => set('centre', 'taxRate', +e.target.value)} />
         </Field>
       </SetGrid>
@@ -844,7 +772,7 @@ const CentreTab = ({ data, set, wide }) => {
         ]} />
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 14, padding: '12px 14px', background: DS.surface, borderRadius: 9 }}>
           <span style={{ fontSize: 12, color: DS.muted }}>A pupil scoring 72% on a GCSE paper sees</span>
-          <strong style={{ fontSize: 15, color: DS.text }}>{pgd === 'percentage' ? '72%' : pgd === 'grade' ? (window.klasioGrades ? window.klasioGrades.pctToGrade(72, { level: 'GCSE' }) : '6') : `72% · ${window.klasioGrades ? window.klasioGrades.pctToGrade(72, { level: 'GCSE' }) : '6'}`}</strong>
+          <strong style={{ fontSize: 15, color: DS.text }}>{pgd === 'percentage' ? '72%' : pgd === 'grade' ? (window.allAcesGrades ? window.allAcesGrades.pctToGrade(72, { level: 'GCSE' }) : '6') : `72% · ${window.allAcesGrades ? window.allAcesGrades.pctToGrade(72, { level: 'GCSE' }) : '6'}`}</strong>
         </div>
         <div style={{ fontSize: 12, color: DS.muted, marginTop: 10, lineHeight: 1.5 }}>
           Grades are indicative — worked out from the percentage on the pupil's own scale, not an exam board result. Staff always see both.
@@ -858,7 +786,7 @@ const CentreTab = ({ data, set, wide }) => {
       <SplitLayout
         wide={wide}
         left={<>{logoCard}{colourCard}</>}
-        right={<>{setupCard}{profileCard}{termsCard}{teachingCard}{pupilCard}<PupilPrivacyCard data={data} set={set} />{invoicingCard}</>}
+        right={<>{setupCard}{profileCard}{teachingCard}{pupilCard}<PupilPrivacyCard data={data} set={set} />{invoicingCard}</>}
       />
       {/* Working hours & pay — drives the derived staff timesheet (Staff › Timesheets).
           Kept full-width below the split: the teacher rows need the horizontal room. */}
@@ -871,7 +799,7 @@ const CentreTab = ({ data, set, wide }) => {
 // policy in production (centre_privacy_settings); both comparisons default off.
 const PupilPrivacyCard = ({ data, set }) => {
   const pv = { ...PRIVACY_DEFAULTS, ...(data.privacy || {}) };
-  const put = (k, v) => { set('privacy', k, v); if (window.klasioAudit) window.klasioAudit('update_privacy_settings', 'centre_privacy_settings', { [k]: v }); };
+  const put = (k, v) => { set('privacy', k, v); if (window.allAcesAudit) window.allAcesAudit('update_privacy_settings', 'centre_privacy_settings', { [k]: v }); };
   return (
     <SettingsSection title="Pupil privacy" subtitle="What pupils can see about their standing against classmates" icon="shield">
       <SettingRow title="Show class averages to pupils"
@@ -904,7 +832,7 @@ const TeachingTab = ({ data, set, wide }) => {
   const admin = useAdminStore();
   const me = window.teacherMetrics ? window.teacherMetrics.getPrincipal() : { id: 't1', name: 'Heebz A' };
   const av = window.teacherAvailability ? window.teacherAvailability(admin, me.id) : null;
-  const centre = window.klasioCentreSettings ? window.klasioCentreSettings() : {};
+  const centre = window.allAcesCentreSettings ? window.allAcesCentreSettings() : {};
   const td = centre.teachingDefaults || {};
   const availability = (
     <SettingsSection title="When I can teach" subtitle="Your admin sees this when timetabling and arranging cover — it warns them, it never blocks" icon="calendar">
@@ -964,7 +892,7 @@ const TeachingTab = ({ data, set, wide }) => {
 // Per-pupil in-app notification preferences (production: notification_prefs rows,
 // channel 'in_app'). Under-13s start with every non-critical kind OFF.
 const STU_PREFS_KEY = 'klasio.studentNotifPrefs.v1';
-const STU_PREFS_EVENT = 'klasio-student-prefs-changed';
+const STU_PREFS_EVENT = 'all-aces-student-prefs-changed';
 const STU_NOTIF_TOPICS = [
   { key: 'homeworkDue',   title: 'Homework due',   desc: 'Work due today or tomorrow, and anything overdue.' },
   { key: 'marksReleased', title: 'Marks released', desc: 'When your teacher releases marks on work you handed in.' },
@@ -976,7 +904,7 @@ const stuPrefDefaults = (student) => {
   const on = !(student && student.account && student.account.underThirteen);
   const d = {}; STU_NOTIF_TOPICS.forEach(t => { d[t.key] = on; }); return d;
 };
-window.klasioStudentPrefs = {
+window.allAcesStudentPrefs = {
   get: (student) => ({ ...stuPrefDefaults(student), ...(stuPrefsAll()[student && student.id] || {}) }),
   set: (student, key, value) => {
     const all = stuPrefsAll();
@@ -992,13 +920,13 @@ window.klasioStudentPrefs = {
 // receipt; the centre admin sees it in their bell and the owner console's DSAR
 // queue carries the deadline.
 const DSR_KEY = 'klasio.dataRequests.v1';
-const DSR_EVENT = 'klasio-data-requests-changed';
+const DSR_EVENT = 'all-aces-data-requests-changed';
 const dsrAll = () => { try { return JSON.parse(localStorage.getItem(DSR_KEY) || '[]') || []; } catch (e) { return []; } };
-window.klasioDataRequests = {
+window.allAcesDataRequests = {
   list: () => dsrAll(),
   openForStudent: (studentId) => dsrAll().find(r => r.subjectStudentId === studentId && r.status !== 'completed' && r.status !== 'refused') || null,
   requestMyData: (student, centreName) => {
-    const existing = window.klasioDataRequests.openForStudent(student.id);
+    const existing = window.allAcesDataRequests.openForStudent(student.id);
     if (existing) return existing;
     const received = new Date();
     const due = new Date(received); due.setMonth(due.getMonth() + 1);
@@ -1009,7 +937,7 @@ window.klasioDataRequests = {
       requesterNote: 'Pupil · in-app request', receivedAt: received.toISOString(), dueAt: due.toISOString(),
     };
     try { localStorage.setItem(DSR_KEY, JSON.stringify([row, ...dsrAll()])); } catch (e) {}
-    if (window.klasioAudit) window.klasioAudit('request_my_data', 'data_requests', { id: row.id, studentId: student.id });
+    if (window.allAcesAudit) window.allAcesAudit('request_my_data', 'data_requests', { id: row.id, studentId: student.id });
     try { window.dispatchEvent(new CustomEvent(DSR_EVENT)); } catch (e) {}
     return row;
   },
@@ -1061,7 +989,7 @@ const StudentCredentialModal = ({ open, method, onClose, onDone }) => {
 };
 
 const StudentSettingsPage = () => {
-  const K = window.klasioStudent;
+  const K = window.allAcesStudent;
   const admin = useAdminStore();
   const [, setTick] = React.useState(0);
   React.useEffect(() => {
@@ -1079,8 +1007,8 @@ const StudentSettingsPage = () => {
   const a = st.account || {};
   const method = stuDailyMethod(a);
   const under13 = !!a.underThirteen;
-  const prefs = window.klasioStudentPrefs.get(st);
-  const openReq = window.klasioDataRequests.openForStudent(st.id);
+  const prefs = window.allAcesStudentPrefs.get(st);
+  const openReq = window.allAcesDataRequests.openForStudent(st.id);
   const say = (m) => { setFlash(m); setTimeout(() => setFlash(''), 4000); };
 
   const forgotLine = under13
@@ -1108,7 +1036,7 @@ const StudentSettingsPage = () => {
     say(method === 'pin' ? 'Your PIN has been changed.' : 'Your password has been changed.');
   };
   const requestData = () => {
-    window.klasioDataRequests.requestMyData(st, cs.centreName);
+    window.allAcesDataRequests.requestMyData(st, cs.centreName);
     setConfirmData(false);
     say('Request sent to your centre.');
   };
@@ -1148,10 +1076,10 @@ const StudentSettingsPage = () => {
         </div>
       </SettingsSection>
 
-      <SettingsSection title="Notifications" subtitle="Shown in the bell at the top of the page — Klasio doesn't email pupils" icon="bell">
+      <SettingsSection title="Notifications" subtitle={`Shown in the bell at the top of the page — ${BRAND.name} doesn't email pupils`} icon="bell">
         {STU_NOTIF_TOPICS.map((t, i) => (
           <SettingRow key={t.key} title={t.title} desc={t.desc} checked={!!prefs[t.key]}
-            onToggle={v => window.klasioStudentPrefs.set(st, t.key, v)} last={i === STU_NOTIF_TOPICS.length - 1} />
+            onToggle={v => window.allAcesStudentPrefs.set(st, t.key, v)} last={i === STU_NOTIF_TOPICS.length - 1} />
         ))}
       </SettingsSection>
 
@@ -1381,12 +1309,12 @@ const BillingTab = () => {
 
   // Payment method = a READ-ONLY mirror of what Stripe holds (brand · last 4 ·
   // expiry, written by the webhook). Card details are entered and changed only in
-  // Stripe's Customer Portal — they never touch Klasio, which keeps us out of PCI
+  // Stripe's Customer Portal — they never touch our servers, which keeps us out of PCI
   // scope. The prototype can't open a portal, so the button is shown disabled.
   const pm = sub.paymentMethod || null;
   const pmExpiry = pm ? `${String(pm.expMonth).padStart(2, '0')}/${String(pm.expYear).slice(-2)}` : '';
   // Expiry warning: a card that lapses silently becomes a failed renewal, then
-  // dunning, then a suspended centre mid-term. Warn from the month before.
+  // dunning, then a suspended centre. Warn from the month before.
   const pmWarn = (() => {
     if (!pm) return null;
     const now = new Date();
@@ -1437,8 +1365,8 @@ const BillingTab = () => {
     } catch (e) {}
   };
   const downloadInvoice = h => downloadText(h.label.replace(/[^\w]+/g, '_') + '.txt',
-    `${(window.BRAND && window.BRAND.name) || 'Klasio'} subscription invoice\n${h.label}\nAmount: £${h.amount}\nDate: ${fmtDate(h.date)}\nStatus: ${h.status === 'paid' ? 'Paid' : 'Declined'}\n`);
-  const downloadAll = () => downloadText('tutoros-billing-history.csv',
+    `${BRAND.name} subscription invoice\n${h.label}\nAmount: £${h.amount}\nDate: ${fmtDate(h.date)}\nStatus: ${h.status === 'paid' ? 'Paid' : 'Declined'}\n`);
+  const downloadAll = () => downloadText(`${BRAND.slug}-billing-history.csv`,
     'Invoice,Amount,Date,Status\n' + history.map(h => `"${h.label}",£${h.amount},${fmtDate(h.date)},${h.status === 'paid' ? 'Paid' : 'Declined'}`).join('\n'), 'text/csv');
 
   // Free-trial strip — while the trial runs the account pays £0, so say so plainly
@@ -1554,7 +1482,7 @@ const BillingTab = () => {
             )}
             <Btn variant="secondary" icon="lock" disabled style={{ width: '100%', justifyContent: 'center' }}>{pm ? 'Manage payment method' : 'Add a payment method'}</Btn>
             <div style={{ fontSize: 11.5, color: DS.faint, marginTop: 10, lineHeight: 1.5 }}>
-              Opens Stripe's secure billing portal. Card details are entered there and never reach {(window.BRAND && window.BRAND.name) || 'Klasio'} — we only see the brand, last four digits and expiry. (Not connected in this prototype.)
+              Opens Stripe's secure billing portal. Card details are entered there and never reach {BRAND.name} — we only see the brand, last four digits and expiry. (Not connected in this prototype.)
             </div>
           </div>
         </Card>
@@ -1573,7 +1501,7 @@ const BillingTab = () => {
               </div>
             ) : (
               <div>
-                <div style={{ fontSize: 12.5, color: DS.muted, marginBottom: 12 }}>Have a promo or free-trial code from Klasio? Enter it to update your price.</div>
+                <div style={{ fontSize: 12.5, color: DS.muted, marginBottom: 12 }}>Have a promo or free-trial code from {BRAND.name}? Enter it to update your price.</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <Input value={codeInput} onChange={e => { setCodeInput(e.target.value.toUpperCase()); setCodeMsg(null); }} placeholder="Enter code" style={{ flex: 1 }} />
                   <Btn variant="primary" small icon="check" onClick={onApply}>Apply</Btn>
@@ -1586,7 +1514,7 @@ const BillingTab = () => {
       </div>
 
       {/* Billing details */}
-      <SettingsSection title="Billing details" subtitle="Shown on your Klasio subscription invoices" icon="book">
+      <SettingsSection title="Billing details" subtitle={`Shown on your ${BRAND.name} subscription invoices`} icon="book">
         <SetGrid>
           <Field label="Company / billing name">
             <Input value={b.company || ''} onChange={e => setB('company', e.target.value)} />
@@ -1594,7 +1522,7 @@ const BillingTab = () => {
           <Field label="Billing email">
             <Input type="email" value={b.email || ''} onChange={e => setB('email', e.target.value)} />
           </Field>
-          <Field label="Account VAT number" hint="Your business VAT number for Klasio's subscription invoices — separate from the VAT you charge families (Centre → Invoicing).">
+          <Field label="Account VAT number" hint={`Your business VAT number for your ${BRAND.name} subscription invoices — separate from the VAT you charge families (Centre → Invoicing).`}>
             <Input value={b.vat || ''} onChange={e => setB('vat', e.target.value)} />
           </Field>
         </SetGrid>

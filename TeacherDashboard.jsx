@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Teacher Dashboard  (triage layout: today-first)
+//  All Aces — Teacher Dashboard  (triage layout: today-first)
 // ══════════════════════════════════════════════════════════════
 
 // The hero reads the materialised sessions (attendance.jsx) for the teacher's
@@ -332,7 +332,7 @@ const TeacherDashboard = () => {
   const now = tdNow();
   const TODAY_ISO = tdIso(now);
   // A delivery (planned lesson) is keyed by class id + date — never the group label.
-  const hasPlan = (classId, date = TODAY_ISO) => !!(window.klasioLessons && window.klasioLessons.deliveryFor(classId, date));
+  const hasPlan = (classId, date = TODAY_ISO) => !!(window.allAcesLessons && window.allAcesLessons.deliveryFor(classId, date));
   const openPlanner = (classId, date = TODAY_ISO) => {
     if (window.__openLessonPlanner) window.__openLessonPlanner(classId, date, hasPlan(classId, date) ? 'view' : 'edit');
   };
@@ -377,8 +377,8 @@ const TeacherDashboard = () => {
   ].sort((a, b) => a.time.localeCompare(b.time));
 
   // Homework due today for the hero class — from the one homework selector.
-  const hwForHero = heroSession && heroState !== 'overdue' && window.klasioHomework
-    ? window.klasioHomework.listClassHomework(heroSession.group).filter(h => h.dueAt && h.dueAt.slice(0, 10) === TODAY_ISO)
+  const hwForHero = heroSession && heroState !== 'overdue' && window.allAcesHomework
+    ? window.allAcesHomework.listClassHomework(heroSession.group).filter(h => h.dueAt && h.dueAt.slice(0, 10) === TODAY_ISO)
     : [];
   const hwDueToday = hwForHero.reduce((acc, h) => ({ submitted: acc.submitted + h.submitted, total: acc.total + h.total }), { submitted: 0, total: 0 });
   const hwHasDueToday = hwDueToday.total > 0;
@@ -413,7 +413,7 @@ const TeacherDashboard = () => {
   // deep-links. No new data — presentation hints only.
   const kpis = [
     { label: 'My students',    value: String(myStudents), sub: `across ${tmMetrics ? tmMetrics.activeClasses : ''} classes`.trim(), page: 'students' },
-    { label: 'HW completion',  value: `${hwCompletion}%`,  sub: 'this term', pct: hwCompletion, page: 'homework' },
+    { label: 'HW completion',  value: `${hwCompletion}%`,  sub: 'across your students', pct: hwCompletion, page: 'homework' },
     { label: 'Avg attendance', value: tmMetrics ? `${tmMetrics.avgAttendance}%` : '—', sub: tmMetrics ? 'across your students' : 'awaiting register', pct: tmMetrics ? tmMetrics.avgAttendance : null, page: 'attendance' },
     { label: 'Active classes', value: String(tmMetrics ? tmMetrics.activeClasses : activeAssignments), sub: `${tmMetrics ? tmMetrics.enrolments : ''} enrolments`.trim(), page: 'classes' },
   ];
@@ -429,7 +429,7 @@ const TeacherDashboard = () => {
     const reason = TM.atRiskReason(s) || 'at risk';
     const tone = /Attendance|Homework/.test(reason) ? 'danger' : 'warning';
     const attn = window.studentAttainment(s);
-    const predicted = (attn != null && window.klasioGrades) ? window.klasioGrades.pctToGrade(attn, { year: s.year }) : '—';
+    const predicted = (attn != null && window.allAcesGrades) ? window.allAcesGrades.pctToGrade(attn, { year: s.year }) : '—';
     return {
       name: `${s.firstName} ${s.lastName}`,
       predicted,

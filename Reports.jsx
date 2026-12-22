@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Student Reports & Feedback system
+//  All Aces — Student Reports & Feedback system
 //  Replaces the previous AI-feedback feature. Manual, professional
 //  progress reports authored by teachers, read & acknowledged by
 //  students, configured by admins. Backed by a shared localStorage
@@ -15,11 +15,11 @@
 const REPORTS_KEY = 'reports_store_v2';
 // §1: the logged-in student resolves from the one canonical principal (falls back
 // to the seed id if the SoT hasn't loaded).
-const REPORTS_STUDENT_SELF = (window.klasioStudent && window.klasioStudent.currentStudent.id) || 's_oliver';
+const REPORTS_STUDENT_SELF = (window.allAcesStudent && window.allAcesStudent.currentStudent.id) || 's_oliver';
 // Name fallback: reports created from the admin roster carry SEED_STUDENTS ids
 // (s2…) while the student principal uses the reports id space (s_oliver), so
 // ownership/matching checks accept the id OR the canonical full name.
-const REPORTS_STUDENT_SELF_NAME = (window.klasioStudent && window.klasioStudent.currentStudent.fullName) || 'Oliver Chen';
+const REPORTS_STUDENT_SELF_NAME = (window.allAcesStudent && window.allAcesStudent.currentStudent.fullName) || 'Oliver Chen';
 const REPORTS_TEACHER_SELF = 'Ms. Heebz A';
 const REPORTS_TEACHER_SELF_SHORT = 'Heebz A';   // as stored on SEED_CLASSES.teacher
 const REPORTS_TODAY = '2026-06-15';
@@ -541,7 +541,7 @@ function printReportPDF(reports, branding, opts) {
   // Exporting a child's report → append a local audit entry (maps to a real
   // audit table with RLS later). AADC data-minimisation: only the report itself
   // is rendered — no bulk roster or contact data.
-  if (window.klasioAudit) window.klasioAudit('export_report_pdf', 'reports',
+  if (window.allAcesAudit) window.allAcesAudit('export_report_pdf', 'reports',
     { count: list.length, students: list.map(r => r && r.studentName).filter(Boolean) });
   const landscape = opts.layout === 'landscape';
   const watermark = branding.watermark
@@ -949,10 +949,10 @@ const ReportEditor = ({ report, store, onBack, onSaved }) => {
                     (F3) for this student's year/subject — never a free-text field.
                     A legacy value outside the scale is preserved as an option. */}
                 <Field label="Predicted grade">
-                  {window.klasioGrades ? (() => {
-                    const grades = window.klasioGrades.gradesFor({ year: r.year, subject: r.subject });
+                  {window.allAcesGrades ? (() => {
+                    const grades = window.allAcesGrades.gradesFor({ year: r.year, subject: r.subject });
                     const opts = (r.predicted && !grades.includes(r.predicted)) ? [r.predicted, ...grades] : grades;
-                    const scale = window.klasioGrades.scaleFor({ year: r.year, subject: r.subject });
+                    const scale = window.allAcesGrades.scaleFor({ year: r.year, subject: r.subject });
                     return (
                       <select value={r.predicted || ''} onChange={e => set({ predicted: e.target.value })}
                         title={scale.label}
@@ -1135,7 +1135,7 @@ function blankReport(template, opts) {
     studentId: opts.studentId || 's_new', studentName: opts.studentName || '', year: rptNormYear(opts.year) || 'Year 12',
     className: opts.className || '', subject: opts.subject || '', subjectColor: opts.subjectColor || DS.accent,
     // Starts from the teacher's stored prediction for this pupil + class (decision
-    // #28, klasioTargets); still editable here, and publishing snapshots it.
+    // #28, allAcesTargets); still editable here, and publishing snapshots it.
     teacher: REPORTS_TEACHER_SELF, predicted: opts.predicted || '',
     period: opts.period || 'Summer Term 2026', reportType: (template && template.name) || 'Termly Progress',
     // the template's shape travels with the report — sections drive the editor/PDF/reading view
@@ -1192,7 +1192,7 @@ const NewReportModal = ({ open, onClose, store, onCreated, prefill }) => {
     const reps = targets.map(s => blankReport(tpl, {
       studentId: s.id, studentName: reportStudentLabel(s), year: s.year,
       className: classLabel, subject: cls.name,
-      predicted: ((window.klasioTargets && window.klasioTargets.get(s.id, cls.id)) || {}).predicted || '',
+      predicted: ((window.allAcesTargets && window.allAcesTargets.get(s.id, cls.id)) || {}).predicted || '',
     }));
     const ids = store.addReports(reps);   // one atomic persist — a loop of addReport() drops all but the last
     onCreated(count, ids[0] || null);
@@ -3233,8 +3233,8 @@ const AdminReportsConfig = ({ section }) => {
   React.useEffect(closeTakeovers, [section]);
   React.useEffect(() => {
     const onRenav = (e) => { if (String(e.detail || '').split(':')[0] === 'reports') closeTakeovers(); };
-    window.addEventListener('klasio:renav', onRenav);
-    return () => window.removeEventListener('klasio:renav', onRenav);
+    window.addEventListener('all-aces:renav', onRenav);
+    return () => window.removeEventListener('all-aces:renav', onRenav);
   }, []);
 
   const openReport = reading ? store.reportsArr.find(r => r.id === reading) : null;
@@ -3304,7 +3304,7 @@ const AdminReportsConfig = ({ section }) => {
           tone: overdue ? DS.danger : undefined, onClick: () => pickView('due_overdue'), hint: 'Show the overdue worklist' },
         { label: 'Drafts', value: drafts.length, sub: 'awaiting completion',
           tone: drafts.length ? DS.warning : undefined, onClick: () => pickView('draft') },
-        { label: 'Published', value: pub.length, sub: 'reports this term', onClick: () => pickView('published') },
+        { label: 'Published', value: pub.length, sub: 'reports shared', onClick: () => pickView('published') },
         { label: 'Read by students', value: `${pub.length - unread}/${pub.length}`,
           sub: unread ? `${unread} not yet read` : 'all acknowledged', onClick: () => pickView('unread') },
         { label: 'Students covered', value: `${covered}/${studentCount}`, sub: 'have at least one report' },
@@ -3351,7 +3351,7 @@ const AdminAnalyticsPage = () => {
       <PageHeader title="Analytics" subtitle="Centre-wide figures and exports — progress, attendance, homework, reporting activity and finance" />
       <StatBand style={{ marginBottom: 20 }} stats={[
         { label: 'Average score', value: avg(students, 'score') + '%', sub: `${students.length} students` },
-        { label: 'Average attendance', value: avg(students, 'attendance') + '%', sub: 'this term' },
+        { label: 'Average attendance', value: avg(students, 'attendance') + '%', sub: 'across all students' },
         { label: 'At-risk students', value: atRisk.length, sub: 'need support', tone: atRisk.length ? DS.danger : DS.success },
         { label: 'Outstanding fees', value: money(f.outstanding), sub: `${f.overdueCount} overdue · from the invoice ledger`, tone: f.overdueCount ? DS.warning : undefined },
       ]} />

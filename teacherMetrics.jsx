@@ -1,22 +1,22 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Teacher-metrics selector layer (single source of truth · F2)
+//  All Aces — Teacher-metrics selector layer (single source of truth · F2)
 //
 //  The teacher-tier sibling of centreMetrics.jsx. Every teacher screen reads its
 //  counts from here — no screen recomputes its own students/classes/at-risk. The
 //  Dashboard "my students", My Classes "students total", My Students "N across M
 //  classes" and Analytics "total assigned" all resolve through these selectors so
-//  they reconcile (heads vs enrolments vs assignments — right term, same numbers).
+//  they reconcile (heads vs enrolments vs assignments — same numbers everywhere).
 //
 //  ── TEACHER SCOPE KEY (§ multi-tenant) ────────────────────────────────────────
-//  scope = centreId + teacherId + termId. "My students" is the DERIVED INTERSECTION
-//  of students in classes where THIS teacher is assigned, this term — built as a
+//  scope = centreId + teacherId. "My students" is the DERIVED INTERSECTION
+//  of students in classes where THIS teacher is assigned — built as a
 //  JOIN through class-assignment (getMyClasses → classIds → students), NOT a
 //  "teacher owns student" field. The future RLS policy is a direct translation of
-//  this join. termId is threaded so prior-term data resolves read-only later.
+//  this join.
 //
 //  Frontend-only; reads localStorage non-reactively per call (same discipline as
-//  centreMetrics). Reuses centreMetrics' audit write-path (window.klasioAudit) and
-//  the canonical grade model (window.klasioGrades). Loads after those + the mocks,
+//  centreMetrics). Reuses centreMetrics' audit write-path (window.allAcesAudit) and
+//  the canonical grade model (window.allAcesGrades). Loads after those + the mocks,
 //  before the page modules; exposed as window.teacherMetrics.
 // ══════════════════════════════════════════════════════════════
 (() => {
@@ -42,14 +42,6 @@ const tmReadRoster = () => {
   return { teachers: window.SEED_TEACHERS || [], classes: window.SEED_CLASSES || [], students: window.SEED_STUDENTS || [] };
 };
 
-// The current term (a real scope dimension, not just a label). Resolved from the
-// centre term schedule if present; the id is threaded through selector signatures
-// so a future "prior term = read-only" filter is a one-line change.
-const getCurrentTerm = () => {
-  try { if (window.readTermIndicator) { const t = window.readTermIndicator(); if (t) return t; } } catch (e) {}
-  return { id: 'summer-2026', name: 'Summer Term 2026' };
-};
-
 // ── Principal (§ identity / F4) ──────────────────────────────────────────────
 const getPrincipal = () => {
   const { teachers } = tmReadRoster();
@@ -64,8 +56,8 @@ const getPrincipal = () => {
 };
 
 // ── The class-assignment join (the RLS-shaped query) ─────────────────────────
-// Classes this teacher is assigned to, this term. `paused`/`archived` excluded.
-const getMyClasses = (centreId, teacherId, termId) => {
+// Classes this teacher is assigned to. `paused`/`archived` excluded.
+const getMyClasses = (centreId, teacherId) => {
   const { classes, teachers } = tmReadRoster();
   const name = (() => {
     if (teacherId) { const t = teachers.find(x => x.id === teacherId); if (t) return t.name; }
@@ -76,16 +68,16 @@ const getMyClasses = (centreId, teacherId, termId) => {
 
 // Distinct student HEADS across the teacher's classes — the join, deduped by id.
 // (A student in three of the teacher's classes counts ONCE here.)
-const getMyStudents = (centreId, teacherId, termId) => {
+const getMyStudents = (centreId, teacherId) => {
   const { students } = tmReadRoster();
-  const myClassIds = new Set(getMyClasses(centreId, teacherId, termId).map(c => c.id));
+  const myClassIds = new Set(getMyClasses(centreId, teacherId).map(c => c.id));
   return students.filter(s => Array.isArray(s.classIds) && s.classIds.some(id => myClassIds.has(id)));
 };
 
 // Subjects the teacher actually teaches (distinct, from their assigned classes).
-const getSubjectsTaught = (centreId, teacherId, termId) => {
+const getSubjectsTaught = (centreId, teacherId) => {
   const names = new Set();
-  getMyClasses(centreId, teacherId, termId).forEach(c => {
+  getMyClasses(centreId, teacherId).forEach(c => {
     // Class `name` carries "GCSE Mathematics" etc — strip the level prefix to the subject.
     const subj = String(c.name || '').replace(/^(GCSE|A-Level|KS3|IB|Entry Level)\s+/, '');
     if (subj) names.add(subj);
@@ -108,7 +100,7 @@ const num = (v, d) => (typeof v === 'number' ? v : d);
 // is trending down. Read through the one score selector, keyed by id — never a
 // name-matched mock series.
 const isDeclining = (s) => {
-  try { return !!(window.klasioScores && s && s.id && window.klasioScores.isDeclining(s.id)); } catch (e) { return false; }
+  try { return !!(window.allAcesScores && s && s.id && window.allAcesScores.isDeclining(s.id)); } catch (e) { return false; }
 };
 
 const atRiskReason = (s) => {
@@ -119,27 +111,26 @@ const atRiskReason = (s) => {
   return null;
 };
 const isAtRisk = (s) => atRiskReason(s) != null;
-const getAtRiskStudents = (centreId, teacherId, termId) =>
-  getMyStudents(centreId, teacherId, termId).filter(isAtRisk);
+const getAtRiskStudents = (centreId, teacherId) =>
+  getMyStudents(centreId, teacherId).filter(isAtRisk);
 
 // ── Homework "to mark" — derived from the homework module's ground truth ──────
 // Submissions awaiting a mark on THIS teacher's own assignments. Delegates to the
-// one homework selector (window.klasioHomework, exposed by Homework.jsx) so the
+// one homework selector (window.allAcesHomework, exposed by Homework.jsx) so the
 // dashboard tile, the bell badge and the Homework page always show one number.
 const getToMark = (teacherId) => {
-  if (!window.klasioHomework) return 0;
+  if (!window.allAcesHomework) return 0;
   const id = teacherId || getPrincipal().id;
-  return window.klasioHomework.getHomeworkCounts({ teacherId: id }).toMark;
+  return window.allAcesHomework.getHomeworkCounts({ teacherId: id }).toMark;
 };
 
 // ── The one metrics bundle every screen reads ────────────────────────────────
 const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
-const getMetrics = (centreId, teacherId, termId) => {
+const getMetrics = (centreId, teacherId) => {
   const c = centreId || TM_CENTRE;
   const t = teacherId || getPrincipal().id;
-  const term = termId || getCurrentTerm().id;
-  const classes = getMyClasses(c, t, term);
-  const students = getMyStudents(c, t, term);
+  const classes = getMyClasses(c, t);
+  const students = getMyStudents(c, t);
   const withNum = (key) => students.map(s => s[key]).filter(n => typeof n === 'number' && n > 0);
   return {
     // heads vs enrolments vs assignments — reconciled, labelled distinctly
@@ -153,8 +144,7 @@ const getMetrics = (centreId, teacherId, termId) => {
     avgScore:      avg(students.map(s => window.studentAttainment ? window.studentAttainment(s) : null).filter(n => typeof n === 'number')),
     atRisk:        students.filter(isAtRisk).length,
     toMark:        getToMark(t),
-    subjects:      getSubjectsTaught(c, t, term),
-    term:          getCurrentTerm(),
+    subjects:      getSubjectsTaught(c, t),
   };
 };
 
@@ -163,7 +153,7 @@ const getMetrics = (centreId, teacherId, termId) => {
 // against localStorage today, a direct translation to a server query later.
 // filter: { q, status: 'all'|'active'|'at-risk' }.
 const queryStudents = ({ page = 1, pageSize = 25, sort = null, filter = {} } = {}, scope = {}) => {
-  let rows = getMyStudents(scope.centreId, scope.teacherId, scope.termId).map(s => ({
+  let rows = getMyStudents(scope.centreId, scope.teacherId).map(s => ({
     ...s,
     name: s.name || `${s.firstName} ${s.lastName}`,
     atRisk: isAtRisk(s),
@@ -191,7 +181,7 @@ const queryStudents = ({ page = 1, pageSize = 25, sort = null, filter = {} } = {
 
 window.teacherMetrics = {
   TM_PRINCIPAL_NAME,
-  getPrincipal, getCurrentTerm,
+  getPrincipal,
   getMyClasses, getMyStudents, getSubjectsTaught,
   AT_RISK, atRiskReason, isAtRisk, getAtRiskStudents,
   getToMark, getMetrics, queryStudents,

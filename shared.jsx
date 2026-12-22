@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Shared Design System & Components
+//  All Aces — Shared Design System & Components
 // ══════════════════════════════════════════════════════════════
 
 // ─── Layout ────────────────────────────────────────────────────────────────────
@@ -161,21 +161,51 @@ const Icon = ({ name, size = 16, color = 'currentColor', strokeWidth = 1.5 }) =>
   )
 );
 
-// ─── Klasio brand mark ─────────────────────────────────────────────────────────
-// The square icon mark on its own — for tight spots (collapsed sidebar, favicon-
-// sized chrome) and anywhere the wordmark is supplied separately (e.g. a dark
-// footer, where the lockup's navy wordmark would disappear).
-const KlasioMark = ({ size = 28 }) => (
-  <img src="assets/logo-icon.png" alt="Klasio" width={size} height={size}
-       style={{ flexShrink: 0, display: 'block' }} />
-);
-
-// The full horizontal lockup (icon + "klasio" wordmark + tagline). Sized by
-// height; width follows the artwork's 879×281 ratio.
-const KlasioLogo = ({ height = 30 }) => (
-  <img src="assets/logo.png" alt="Klasio" height={height}
-       style={{ height, width: 'auto', flexShrink: 0, display: 'block' }} />
-);
+// ─── Brand logo ────────────────────────────────────────────────────────────────
+// The one logo component (brand values come from brand.js). Mark = the spade PNG,
+// `variant` 'ink' on light surfaces and 'white' on dark ones, never recoloured.
+// Wordmark = live text in Inter Tight 300. `size` is the mark's height in px and
+// never goes below 24. Mark only (showWordmark={false}) for tight spots such as
+// the collapsed sidebar.
+const BRAND_MARK_MIN = 24;
+// Mark-to-wordmark gap as a share of the mark height. Small, because the PNG
+// already carries ~5% transparent padding on each side. With line-height 1 the
+// Inter Tight caps centre on the spade (measured within 1px at 28–34px).
+const BRAND_WORD_GAP = 0.2;
+const brandMarkBox = (size) => {
+  const h = Math.max(BRAND_MARK_MIN, size);
+  return { h, w: Math.round(h * BRAND.markRatio) };
+};
+const BrandLogo = ({ variant = 'ink', showWordmark = true, size = 28 }) => {
+  const { h, w } = brandMarkBox(size);
+  const white = variant === 'white';
+  return (
+    <span role="img" aria-label={BRAND.name}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: Math.round(h * BRAND_WORD_GAP), flexShrink: 0 }}>
+      <img src={white ? BRAND.logoWhite : BRAND.logoInk} alt="" width={w} height={h}
+           style={{ display: 'block', width: w, height: h, flexShrink: 0 }} />
+      {showWordmark && (
+        <span aria-hidden="true" style={{
+          fontFamily: BRAND.wordmarkFont, fontWeight: BRAND.wordmarkWeight, letterSpacing: BRAND.wordmarkTracking,
+          fontSize: Math.round(h * 0.72), lineHeight: 1, whiteSpace: 'nowrap',
+          color: white ? DS.bg : DS.text,
+        }}>{BRAND.name}</span>
+      )}
+    </span>
+  );
+};
+// The same logo as an HTML string, for documents written outside React (the
+// printable claim slips). `base` resolves the mark to an absolute URL, because
+// those windows start at about:blank.
+BrandLogo.html = ({ variant = 'ink', showWordmark = false, size = 28, base = window.location.href } = {}) => {
+  const { h, w } = brandMarkBox(size);
+  const white = variant === 'white';
+  const src = new URL(white ? BRAND.logoWhite : BRAND.logoInk, base).href;
+  const mark = `<img src="${src}" alt="${showWordmark ? '' : BRAND.name}" width="${w}" height="${h}" style="display:block;width:${w}px;height:${h}px;flex-shrink:0">`;
+  if (!showWordmark) return mark;
+  const word = `<span style="font-family:${BRAND.wordmarkFont.replace(/"/g, '&quot;')};font-weight:${BRAND.wordmarkWeight};letter-spacing:${BRAND.wordmarkTracking};font-size:${Math.round(h * 0.72)}px;line-height:1;white-space:nowrap;color:${white ? DS.bg : DS.text}">${BRAND.name}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:${Math.round(h * BRAND_WORD_GAP)}px">${mark}${word}</span>`;
+};
 
 // ─── Badge ─────────────────────────────────────────────────────────────────────
 const Badge = ({ variant = 'default', children, size = 'sm' }) => {
@@ -1013,7 +1043,7 @@ const Sidebar = ({ role, active = 'dashboard', onNav, onRoleSwitch, badges, coll
       padding: collapsed ? '0 10px' : '0 12px',
       transition: 'width 0.16s ease',
     }}>
-      {/* Header — the Klasio product logo (ring mark + wordmark). Fixed to 52px
+      {/* Header — the product logo (spade mark + wordmark). Fixed to 52px
           (matching the TopBar height) so its bottom border lines up exactly
           with the content header's, forming one continuous line across the
           sidebar + content header. The centre switcher now lives at the bottom
@@ -1025,7 +1055,7 @@ const Sidebar = ({ role, active = 'dashboard', onNav, onRoleSwitch, badges, coll
         marginBottom: 8,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 9, padding: collapsed ? 0 : '0 4px' }}>
-          {collapsed ? <KlasioMark size={28} /> : <KlasioLogo height={30} />}
+          <BrandLogo variant="ink" size={28} showWordmark={!collapsed} />
         </div>
       </div>
 
@@ -2331,52 +2361,6 @@ const Toggle = ({ on }) => (
   </span>
 );
 
-// ─── Academic terms ──────────────────────────────────────────────────────────
-// Centres define a schedule of academic terms (Autumn/Spring/Summer, etc.) in
-// Settings → Centre. Terms are distinct from invoicing. The "current" term is
-// resolved from today's date so the header indicator switches automatically
-// when a new term begins. Shared by the header (index.html) and Settings.jsx.
-// Distinct name (TeacherDashboard.jsx already owns a global `TODAY_ISO` string).
-const termTodayISO = () => new Date().toISOString().slice(0, 10);
-
-// Normalise a centre settings block into a term list, migrating the legacy
-// single term/termStart/termEnd fields when no `terms` array exists yet.
-const getCentreTerms = (centre) => {
-  const c = centre || {};
-  let terms = Array.isArray(c.terms) ? c.terms.filter(Boolean) : [];
-  if (!terms.length && c.term) {
-    terms = [{ id: 't_legacy', name: c.term, start: c.termStart || '', end: c.termEnd || '' }];
-  }
-  return terms;
-};
-
-// Classify a single term relative to `today`: running now / yet to start /
-// finished / incomplete dates.
-const termStatus = (t, today) => {
-  const d = today || termTodayISO();
-  if (!t) return 'draft';
-  if (t.start && t.end && t.start <= d && d <= t.end) return 'active';
-  if (t.start && t.start > d) return 'upcoming';
-  if (t.end && t.end < d) return 'ended';
-  return 'draft';
-};
-
-// Pick the term that applies on `today`: the one running now, else the next
-// upcoming, else the most recently ended. Returns { term, status }.
-const resolveActiveTerm = (terms, today) => {
-  const d = today || termTodayISO();
-  const list = (terms || []).filter(t => t && (t.name || t.start || t.end));
-  const active = list.find(t => termStatus(t, d) === 'active');
-  if (active) return { term: active, status: 'active' };
-  const upcoming = list.filter(t => t.start && t.start > d)
-    .sort((a, b) => a.start.localeCompare(b.start))[0];
-  if (upcoming) return { term: upcoming, status: 'upcoming' };
-  const past = list.filter(t => t.end && t.end < d)
-    .sort((a, b) => b.end.localeCompare(a.end))[0];
-  if (past) return { term: past, status: 'ended' };
-  return { term: list[0] || null, status: 'none' };
-};
-
 // ─── Popover (generic anchored) ──────────────────────────────────────────────────
 // A lightweight popover positioned off an anchor element (passed as a ref). The
 // consumer owns `open` and renders its own trigger. Uses fixed positioning so it
@@ -2702,5 +2686,4 @@ Object.assign(window, {
   Table, TableRow, RowActionsMenu, Checkbox, Sparkline, LineChart, BarChart, ScorePill, Divider, NAV_CONFIG, navParentId,
   Modal, Field, Input, Textarea, Select, Segmented, TabNav, TabBtn, SearchInput, EmptyState,
   useDashboardPrefs, CustomiseModal, Toggle, Popover, SlideOver, Combobox,
-  termTodayISO, getCentreTerms, termStatus, resolveActiveTerm,
 });

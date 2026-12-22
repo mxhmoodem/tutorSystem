@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  TutorOS — Extra Teacher Pages
+//  All Aces — Extra Teacher Pages
 // ══════════════════════════════════════════════════════════════
 
 const teacherClasses = [
@@ -593,7 +593,7 @@ const TeacherAIFeedbackPage = () => {
         <div>
           <div style={{ fontSize:13, fontWeight:600, color:DS.accent, marginBottom:3 }}>How AI Feedback works</div>
           <div style={{ fontSize:13, color:DS.sub, lineHeight:1.6 }}>
-            When a student submits homework, TutorOS AI analyses their answers and generates a personalised feedback draft. You review, edit if needed, and send — it typically takes under 30 seconds per student.
+            When a student submits homework, All Aces AI analyses their answers and generates a personalised feedback draft. You review, edit if needed, and send — it typically takes under 30 seconds per student.
           </div>
         </div>
       </div>

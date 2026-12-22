@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Plans & override codes (platform-wide)
+//  All Aces — Plans & override codes (platform-wide)
 // ══════════════════════════════════════════════════════════════
 //
 //  Single source of truth for the subscription PLAN CATALOGUE (centre AND solo
@@ -112,7 +112,7 @@ const writePlans = next => {
   try { localStorage.setItem(PLAN_STORE_KEY, JSON.stringify(next)); } catch (e) {}
   planListeners.forEach(fn => fn(next));
   // Non-React listeners (the solo demo's model) rebuild from the new catalogue.
-  window.dispatchEvent(new Event('klasio-plans-changed'));
+  window.dispatchEvent(new Event('all-aces-plans-changed'));
 };
 
 // Non-hook accessors — read live so the subscription store + sidebar `planUsage`

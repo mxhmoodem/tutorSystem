@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Timesheets module (teacher working hours)
+//  All Aces — Timesheets module (teacher working hours)
 //
 //  Working hours split across two surfaces by their natural lifecycle:
 //    • Capture rides the existing register flow (TimesheetCapture, rendered
@@ -1275,7 +1275,7 @@ const TimesheetPrintDoc = ({ data }) => (
               <div style={{ fontSize: 14, marginTop: 2 }}>{g.name}</div>
             </div>
             <div style={{ textAlign: 'right', fontSize: 12, color: '#444' }}>
-              <div style={{ fontWeight: 700, color: '#111' }}>Klasio · {(window.centreMetrics && window.centreMetrics.getActiveCentre().name) || 'Bright Minds'}</div>
+              <div style={{ fontWeight: 700, color: '#111' }}>{BRAND.name} · {(window.centreMetrics && window.centreMetrics.getActiveCentre().name) || 'Bright Minds'}</div>
               <div>{data.periodLabel}</div>
               <div>Generated {tsDateLong(tsTodayISO())}</div>
             </div>

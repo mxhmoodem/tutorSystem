@@ -12,11 +12,11 @@
    - §3 workflow (**no git writes, ever**)
    - §7 styling and §8 web app
    - §12 testing, §13 layout, §18 CI
-2. **`../tutorSystem/docs/klasio-development-plan.md`:**
+2. **`../tutorSystem/docs/all-aces-development-plan.md`:**
    - **Phase 0**;
    - locked decisions #1, #2, #3, #5, #6, #8, #9, #19, #72, #73, #75, #78 and #79;
    - the Definition of done.
-3. **`../tutorSystem/docs/klasio-setup-runbook.md`:** the decisions table, B3 (Vercel), B4 (Railway), D1 (repo layout), D2 (branches and the release flow), D4 (environment variables and CI) and D5 (local development).
+3. **`../tutorSystem/docs/all-aces-setup-runbook.md`:** the decisions table, B3 (Vercel), B4 (Railway), D1 (repo layout), D2 (branches and the release flow), D4 (environment variables and CI) and D5 (local development).
 4. **`../tutorSystem/docs/UI-COMPONENT-INVENTORY.md`:** §1 (foundations), §6 (the per-component checklist) and §7 (Storybook and testing).
 5. **Prototype design sources** (`../tutorSystem/`):
    - `shared.jsx`: `DS` at :35, `STATUS_TONES` at :207, `LAYOUT` at :16, the role colours in `NAV_CONFIG` at :515, and the icon set `PATHS` / `Icon` at :77–151;

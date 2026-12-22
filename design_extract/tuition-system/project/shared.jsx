@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  TutorOS — Shared Design System & Components
+//  All Aces — Shared Design System & Components
 // ══════════════════════════════════════════════════════════════
 
 const DS = {
@@ -257,7 +257,7 @@ const Sidebar = ({ role, active = 'dashboard', onNav, onRoleSwitch }) => {
             <span style={{ color: '#fff', fontSize: 14, fontWeight: 800, letterSpacing: '-0.5px' }}>T</span>
           </div>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 700, color: DS.text, letterSpacing: '-0.3px' }}>TutorOS</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: DS.text, letterSpacing: '-0.3px' }}>All Aces</div>
             <div style={{ fontSize: 10, color: DS.muted, marginTop: 1 }}>{cfg.label}</div>
           </div>
         </div>

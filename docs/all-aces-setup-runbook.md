@@ -1,4 +1,6 @@
-# Klasio — Phase 0 Setup Runbook
+# All Aces — Phase 0 Setup Runbook
+
+> Infra identifiers still use `klasio` until the domain and accounts move. See the [rename checklist](#rename-checklist).
 
 Accounts, repos, third-party services and configuration for Phase 0. Work through the stages **in order** — later stages use values emitted by earlier ones. No application code is written here.
 
@@ -58,7 +60,7 @@ Some of these change the development plan and the data-layer reference — see [
 - **Emits:** the domain every later stage verifies against.
 
 ### A2. Password manager and Google Workspace
-- Set up the password manager first (1Password or Bitwarden) with a shared vault called `Klasio`.
+- Set up the password manager first (1Password or Bitwarden) with a shared vault called `All Aces`.
 - Sign up for **Google Workspace** (Business Starter) for `klasio.com`, using your personal email as the recovery address:
   - Verify the domain with the TXT record Google gives you, and add Google's MX records. Both go in at the registrar, because Cloudflare isn't set up yet.
   - Create the user **`ops@klasio.com`**. It is the account email for every service below.
@@ -125,7 +127,7 @@ Some of these change the development plan and the data-layer reference — see [
 - **Emits:** `R2_ACCOUNT_ID`, `R2_ENDPOINT`, three `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` pairs, the bucket names, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
 
 ### B2. Supabase (one organisation, two projects)
-- Create the organisation **`Klasio`** with `ops@klasio.com` on the **Free plan**, and turn on 2FA for your Supabase account.
+- Create the organisation **`All Aces`** with `ops@klasio.com` on the **Free plan**, and turn on 2FA for your Supabase account.
 - Create two projects in **West EU (London), `eu-west-2`**:
 
   | Project | Purpose |
@@ -187,7 +189,7 @@ Some of these change the development plan and the data-layer reference — see [
 - Install the Stripe CLI; it forwards webhooks to your machine from Phase 13.
 - Nothing else happens until Phase 13. Then:
   - **Products and prices (GBP):** centre plans `starter`, `growth`, `scale` and solo plans `solo_core`, `solo_pro`, each with a monthly and a yearly price. `solo_free` is free and needs no price. Create plan prices **from the owner console's Pricing page** (both audiences), not the Stripe dashboard: `POST /v1/admin/plans/:id/stripe-prices` creates them and records their ids and amounts on `plans`, which is how the catalogue knows it agrees with Stripe (plan #37). Prices are immutable, so a price change is a new price, never an edit. The storage add-on — one 100 GB block at £5/month — is created once by hand.
-  - **Customer portal:** configure it for plan changes, cancellation, invoice history **and updating the payment method** (`POST /v1/billing/portal`). It is the only place a card is ever entered or changed — Klasio stores a display-only mirror (plan #44).
+  - **Customer portal:** configure it for plan changes, cancellation, invoice history **and updating the payment method** (`POST /v1/billing/portal`). It is the only place a card is ever entered or changed — All Aces stores a display-only mirror (plan #44).
   - **Webhook endpoints:** `https://api-staging.klasio.com/v1/webhooks/stripe` in test mode and `https://api.klasio.com/v1/webhooks/stripe` in live mode. Each endpoint has its own signing secret, and `stripe listen` prints a third for local use.
   - **Events:** `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, plus `customer.updated`, `payment_method.attached`, `payment_method.updated` and `payment_method.automatically_updated` — these keep `subscriptions.card_brand` / `card_last4` / `card_exp_*` current when the owner changes card or the bank reissues one (the expiry warning reads them).
   - **Price ids:** stored on `plans.stripe_price_id_monthly` / `stripe_price_id_yearly` with the amounts they charge in `stripe_amount_*` (reference §11).
@@ -214,7 +216,7 @@ Some of these change the development plan and the data-layer reference — see [
 
 ### C4. Supabase Auth wiring (after B1, B2 and C2)
 On both `klasio-staging` and `klasio-prod`:
-- **Custom SMTP:** host, port and user from C2, with that environment's Resend API key as the password; sender `no-reply@send.klasio.com`, name `Klasio`. Password-recovery and email-change mail now goes through Resend.
+- **Custom SMTP:** host, port and user from C2, with that environment's Resend API key as the password; sender `no-reply@send.klasio.com`, name `All Aces`. Password-recovery and email-change mail now goes through Resend.
 - **CAPTCHA protection:** enable it with provider **Turnstile**, using the secret key from B1.
 - **Email templates:** brand the recovery and email-change templates. Phase 1 finalises the wording.
 - **After the Pro upgrade:** turn on leaked-password protection.
@@ -226,7 +228,7 @@ On both `klasio-staging` and `klasio-prod`:
 - Sign up for a free-tier external uptime monitor (Better Stack or UptimeRobot) with `ops@klasio.com`.
 - Monitor `https://api.klasio.com/v1/health` and `https://app.klasio.com` every few minutes, and alert by email and phone. Service down must page you; it never waits for someone to open System Health.
 - It has to run **outside** Railway, Supabase and Vercel. A check that runs inside the thing it watches reports "fine" while the box is down.
-- Leave its public status page off (plan #36). When it is turned on, set it up like the owner console's status-page preview: five customer-facing components — Klasio app, Sign-in, Email notifications, File uploads & downloads, Billing & payments — each fed by the monitors behind it, and incident posts written for a centre admin. Never infrastructure names (Railway, Supabase, Resend) on the public page.
+- Leave its public status page off (plan #36). When it is turned on, set it up like the owner console's status-page preview: five customer-facing components — All Aces app, Sign-in, Email notifications, File uploads & downloads, Billing & payments — each fed by the monitors behind it, and incident posts written for a centre admin. Never infrastructure names (Railway, Supabase, Resend) on the public page.
 - **Emits:** nothing the code reads — alert routing only.
 
 ---
@@ -254,7 +256,7 @@ klasio/                      private · npm workspaces · Node 22
 └─ package.json, tsconfig.base.json, eslint.config.js, .prettierrc
 ```
 
-- When the monorepo is scaffolded, move `Klasio-Data-Layer-Reference.md`, `klasio-development-plan.md` and this runbook from `klasio-prototype/docs/` into `klasio/docs/`. `INVENTORY.md` stays with the prototype.
+- When the monorepo is scaffolded, move `AllAces-Data-Layer-Reference.md`, `all-aces-development-plan.md` and this runbook from `klasio-prototype/docs/` into `klasio/docs/`. `INVENTORY.md` stays with the prototype.
 - Other repos: `klasio-prototype` (the behavioural spec, deployed as Vercel `klasio-prototype`) and `klasio-marketing` (Phase 17).
 - Git-ignore pattern: `.env*` followed by `!.env.example`.
 
@@ -367,6 +369,28 @@ Checked September 2026. Prices exclude VAT; dollar amounts are converted roughly
 | **Total** | | **≈ £35/month** | **≈ £65/month** (≈ £140 with point-in-time recovery) |
 
 **Not infrastructure, but required before real children's data:** register with the ICO and pay the data protection fee. Hold data processing agreements and a sub-processor list covering Google Workspace, Supabase, Cloudflare, Vercel, Railway, Resend (US-held account data), Sentry and Stripe.
+
+---
+
+## Rename checklist
+
+The product name is **All Aces**; the identifiers below keep their current values on purpose, because changing them breaks deploys, data or sign-ins. Move each one in a planned pass (domain and accounts first), then update this runbook, the plan and the reference together.
+
+| Area | Still named | Notes |
+|---|---|---|
+| Domain and DNS | `klasio.com` and its subdomains (`app.`, `api.`, `staging.`, `api-staging.`, `status.`, `send.`, `students.`, `www.`, `_dmarc.`) | Register the new domain and check the UK IPO register first |
+| Mailboxes and senders | `ops@`, `support@`, `dmarc@`, `no-reply@send.`, `billing@send.` `klasio.com` | Sender display name is already `All Aces` |
+| Synthetic student email domain | `students.klasio.com` (prototype: `*.students.tutoros.app`) | Changing it changes every pupil's sign-in email |
+| GitHub | organisation `klasio`; repos `klasio`, `klasio-prototype`, `klasio-marketing` (currently `klayo-marketing`) | GitHub redirects renamed repos |
+| Vercel | team `klasio`; projects `klasio-web`, `klasio-marketing`, `klasio-prototype` | |
+| Railway | project `klasio-api` | |
+| Supabase | organisation `All Aces`; projects `klasio-staging`, `klasio-prod` | Project refs can't be renamed; only display names |
+| Cloudflare R2 | buckets `klasio-dev`, `klasio-staging`, `klasio-prod` (prototype placeholder `tutoros-prod-eu`) | Bucket names are permanent: moving means new buckets plus a copy |
+| Sentry | projects `klasio-web`, `klasio-api` | |
+| Workspace packages | `@klasio/*` | Rename with a lockfile regeneration in its own change |
+| Prototype storage keys | `tutoros.*`, `klasio.*` localStorage keys | Renamed in the Phase 18 cutover |
+| Prototype placeholders | `klasio.io` addresses in `brand.js` and `404.html`; `app.tutoros.app` claim links | Follow the domain move |
+| Calendar export | `UID:klasio-…@klasio` in the pupil `.ics` export | Changing UIDs duplicates events already imported |
 
 ---
 

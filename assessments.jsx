@@ -1,6 +1,6 @@
 // ══════════════════════════════════════════════════════════════════════════════
-//  Klasio — Assessments, results and the ONE score selector   · decision #50
-//  Exposed as window.klasioScores. Loaded after the mocks (assessments.mock.jsx)
+//  All Aces — Assessments, results and the ONE score selector   · decision #50
+//  Exposed as window.allAcesScores. Loaded after the mocks (assessments.mock.jsx)
 //  and teacherGrades.jsx; read by teacherMetrics, centreMetrics, studentData, the
 //  teacher Progress page, the class Progress tab, the admin student profile,
 //  My Students and the analytics exports.
@@ -25,12 +25,12 @@
 //      mark twice (production: the flag links the column to an assessments row
 //      and cell writes upsert its results).
 //  Pupils see a result only once it is PUBLISHED. A grade is only ever an
-//  indicative bucket from klasioGrades.pctToGrade — never an official result.
+//  indicative bucket from allAcesGrades.pctToGrade — never an official result.
 // ══════════════════════════════════════════════════════════════════════════════
 (() => {
 
 const AS_KEY = 'klasio.assessments.v1';
-const AS_EVENT = 'klasio-assessments-changed';
+const AS_EVENT = 'all-aces-assessments-changed';
 const TRACK_KEY = 'tutoros.tracking.v1';
 const ADMIN_KEY = 'admin_store_v4';
 const DAY_OFFSET = { Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6 };
@@ -192,15 +192,15 @@ const attainmentSeries = (studentId, opts) => {
 };
 const homeworkSeries = (studentId, opts) => {
   const o = opts || {};
-  if (!window.klasioHomework || !window.klasioHomework.studentHomeworkSeries) return [];
+  if (!window.allAcesHomework || !window.allAcesHomework.studentHomeworkSeries) return [];
   const classes = readAdmin().classes;
   const ids = o.classId ? [o.classId] : o.classIds || null;
-  if (!ids) return window.klasioHomework.studentHomeworkSeries(studentId, {});
+  if (!ids) return window.allAcesHomework.studentHomeworkSeries(studentId, {});
   // Homework joins classes by label in the prototype (a known divergence), so a
   // class scope becomes the set of its group labels.
   const labels = Array.from(new Set(ids.map(id => (classes.find(c => c.id === id) || {}).group).filter(Boolean)));
   const seen = new Set();
-  return labels.flatMap(classLabel => window.klasioHomework.studentHomeworkSeries(studentId, { classLabel }))
+  return labels.flatMap(classLabel => window.allAcesHomework.studentHomeworkSeries(studentId, { classLabel }))
     .filter(e => !seen.has(e.id) && seen.add(e.id))
     .sort((x, y) => x.date.localeCompare(y.date));
 };
@@ -234,7 +234,7 @@ const createAssessment = (a) => {
   const id = 'as_' + Date.now();
   const row = { id, centreId: 'bm', classId: a.classId, subject: a.subject || '', title: String(a.title || '').trim() || 'Assessment', assessedOn: a.assessedOn, maxMarks: Number(a.maxMarks) || 100, createdBy: a.createdBy || null, published: false, source: 'manual' };
   writeStore({ ...s, assessments: [...s.assessments, row], results: { ...s.results, [id]: {} } });
-  if (window.klasioAudit) window.klasioAudit('create_assessment', 'assessments', { id, classId: a.classId });
+  if (window.allAcesAudit) window.allAcesAudit('create_assessment', 'assessments', { id, classId: a.classId });
   return row;
 };
 const recordResults = (assessmentId, marksByStudent) => {
@@ -253,7 +253,7 @@ const setPublished = (assessmentId, on) => {
   } else {
     writeStore({ ...s, assessments: s.assessments.map(a => a.id === assessmentId ? { ...a, published: !!on } : a) });
   }
-  if (window.klasioAudit) window.klasioAudit(on ? 'publish_results' : 'unpublish_results', 'assessments', { id: assessmentId });
+  if (window.allAcesAudit) window.allAcesAudit(on ? 'publish_results' : 'unpublish_results', 'assessments', { id: assessmentId });
 };
 const deleteAssessment = (assessmentId) => {
   const s = readStore();
@@ -272,7 +272,7 @@ const deleteAssessment = (assessmentId) => {
 // Seeded deterministically from each pupil's baseline, with about one pupil in six
 // left unset so the empty state is visible in the demo.
 const TG_KEY = 'klasio.targets.v1';
-const TG_EVENT = 'klasio-targets-changed';
+const TG_EVENT = 'all-aces-targets-changed';
 const tgKey = (studentId, subject) => `${studentId}__${String(subject || '').toLowerCase()}`;
 const subjectForClass = (classId) => { const c = (readAdmin().classes || []).find(x => x.id === classId); return c ? subjectOf(c.name) : null; };
 const levelForClass = (cls, student) => {
@@ -280,10 +280,10 @@ const levelForClass = (cls, student) => {
   if (/A-?Level|AS-?Level/i.test(n)) return 'A-Level';
   if (/GCSE/i.test(n)) return 'GCSE';
   if (/KS3/i.test(n)) return 'KS3';
-  return window.klasioGrades ? window.klasioGrades.levelForYear(student && student.year) : 'GCSE';
+  return window.allAcesGrades ? window.allAcesGrades.levelForYear(student && student.year) : 'GCSE';
 };
 const buildTargetSeed = () => {
-  const G = window.klasioGrades;
+  const G = window.allAcesGrades;
   const base = window.SEED_ATTAINMENT_BASELINE || {};
   const rows = {};
   if (!G) return { rows };
@@ -333,7 +333,7 @@ const setTarget = (studentId, classId, patch, by) => {
   if (!next.predicted && !next.target) delete rows[k]; else rows[k] = next;
   try { localStorage.setItem(TG_KEY, JSON.stringify({ rows })); } catch (e) {}
   readTargets._seed = null;
-  if (window.klasioAudit) window.klasioAudit('set_student_target', 'student_targets', { studentId, subject, predicted: next.predicted, target: next.target });
+  if (window.allAcesAudit) window.allAcesAudit('set_student_target', 'student_targets', { studentId, subject, predicted: next.predicted, target: next.target });
   try { window.dispatchEvent(new CustomEvent(TG_EVENT)); } catch (e) {}
   return rows[k] || null;
 };
@@ -348,21 +348,21 @@ const useAssessments = () => {
     window.addEventListener('focus', fn);
     return () => { window.removeEventListener(AS_EVENT, fn); window.removeEventListener(TG_EVENT, fn); window.removeEventListener('focus', fn); };
   }, []);
-  return window.klasioScores;
+  return window.allAcesScores;
 };
 
 // ── Display ───────────────────────────────────────────────────────────────────
 // The indicative grade for a percentage on the pupil's own scale (GCSE 9–1 /
 // A-Level A*–E / KS3 descriptors) — labelled indicative wherever it is shown.
-const indicativeGrade = (pct, ctx) => (pct == null || !window.klasioGrades) ? null : window.klasioGrades.pctToGrade(pct, ctx || {});
+const indicativeGrade = (pct, ctx) => (pct == null || !window.allAcesGrades) ? null : window.allAcesGrades.pctToGrade(pct, ctx || {});
 
 Object.assign(window, {
-  klasioScores: {
+  allAcesScores: {
     getStudentScoreSeries, attainmentSeries, homeworkSeries, attainmentAvg, isDeclining, trendOf,
     classAssessments, classAttainment, indicativeGrade,
     createAssessment, recordResults, setPublished, deleteAssessment,
   },
-  klasioTargets: { get: getTarget, forClass: targetsForClass, set: setTarget, levelForClass, KEY: TG_KEY },
+  allAcesTargets: { get: getTarget, forClass: targetsForClass, set: setTarget, levelForClass, KEY: TG_KEY },
   useAssessments,
   // Convenience for roster tables: a pupil's attainment average, or null.
   studentAttainment: (s) => (s && s.id ? attainmentAvg(s.id) : null),

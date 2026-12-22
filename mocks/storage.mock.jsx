@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Storage usage & quota seed data
+//  All Aces — Storage usage & quota seed data
 //  Loaded AFTER mocks/onboarding.mock.jsx + mocks/plans.mock.jsx (needs
 //  PLANS / centre ids) and consumed by Storage.jsx (the derivation store).
 //

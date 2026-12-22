@@ -2,7 +2,7 @@
 
 > **Build prompt for Claude Code.** Run it from the root of the `klasio` monorepo. Generated 11 December 2026 from the development plan (Phase 3) and the data-layer reference v5, both in `../tutorSystem/docs/`.
 
-**Type:** vertical slice. This phase gives the platform classes, terms, sessions and enrolments, and it makes **teacher scope real**: `is_my_student()` stops being a stub.
+**Type:** vertical slice. This phase gives the platform classes, sessions and enrolments, and it makes **teacher scope real**: `is_my_student()` stops being a stub.
 
 **It runs in two parts: 3A database and API, 3B web.** Stop and report at the end of 3A. The founder commits it before asking for 3B.
 
@@ -13,8 +13,8 @@
 1. **`CLAUDE.md`**: §4, §7, §8, §9 (RPC-only restricted writes, teacher scope), §10, §12, §13.
 2. **The plan:**
    - **Phase 3**, the whole section;
-   - decisions #2 (`activeTerm`), #23 (no join codes), #25, #31 (groups deferred), #33, #45 (teacher hero), #46 (class change requests), #55 (availability), #57 (teacher My Classes), #60 (pupil session view), #63 (class backgrounds), #67, #69, #73–#76;
-   - these divergence rows: *Active term*, *Cover teacher*, *Session generation*, *Class join code*, *Class identity*, *Terms*, *Teaching availability*, *Student movement*, *Calendar export*. The prototype is wrong in those places: don't copy it.
+   - decisions #23 (no join codes), #25, #31 (groups deferred), #33, #45 (teacher hero), #46 (class change requests), #55 (availability), #57 (teacher My Classes), #60 (pupil session view), #63 (class backgrounds), #67, #69, #73–#76, #83 (no academic terms);
+   - these divergence rows: *Cover teacher*, *Session generation*, *Class join code*, *Class identity*, *Teaching availability*, *Student movement*, *Calendar export*. The prototype is wrong in those places: don't copy it.
 3. **The reference:**
    - Part I §2 Academic: every table, and the notes between them;
    - §3: `grade_scales`, `grade_bands`;
@@ -53,12 +53,12 @@ Confirm in Step 0 that Phases 0–2 are complete. In particular:
 
 ## 3. Scope
 
-### 3.1 Tables (20)
+### 3.1 Tables (19)
 
 | Group | Tables |
 |---|---|
 | Taxonomy | `subjects`, `grade_scales`, `grade_bands`, `class_dimensions`, `tags`, `taggables` |
-| Calendar | `terms` (stored `is_active`, one per centre, partial unique index), `term_breaks`, `rooms` |
+| Calendar | `centre_closures` (centre-wide holiday ranges — there is no term model, #83), `rooms` |
 | Classes | `classes` (with `kind`, `hourly_rate`, `cover_preset_id`, `cover_icon_id`), `class_settings`, `class_schedules`, `class_cover`, `class_change_requests` |
 | Delivery | `sessions`, `enrolments`, `attendance_records`, `waiting_list_entries` |
 | Availability | `staff_availability`, `staff_blackout_dates` |
@@ -68,13 +68,12 @@ Confirm in Step 0 that Phases 0–2 are complete. In particular:
 - `attendance_records` gets its policies now, but nothing writes it until Phase 4's `submit_register`.
 - **Groups are deferred (#31):** there's no `groups` table, and class dimensions are `class_dimensions` rows.
 
-### 3.2 RPCs (11), helper and trigger
+### 3.2 RPCs (10), helper and trigger
 
 **Centre admin:**
-- `set_active_term` (audited)
 - `enrol_student` (capacity and `plan_limit(max_students)`, with a row lock)
 - `withdraw_enrolment`
-- `regenerate_sessions`: from today to the class's term end, within each schedule's effective dates, skipping `term_breaks`
+- `regenerate_sessions`: from today to each schedule's required `effective_to`, skipping `centre_closures` (#83)
 - `set_class_cover` (audited)
 - `decide_class_change_request` (audited; a decline needs its note)
 - `offer_waiting_list_place`
@@ -110,7 +109,7 @@ Confirm in Step 0 that Phases 0–2 are complete. In particular:
    - `apps/web/src/components/class-cover/`: `CoverArt`, `ClassCover`, `CoverPicker`, and `CoverGallery` as a **story only**, not a route;
    - `scripts/class-covers/`.
 2. Imports use `@klasio/shared`.
-3. **Token pass:** replace every `var(--x, fallback)` in the kit's CSS with Klasio tokens. That removes the `#5b21fb` and slate fallbacks.
+3. **Token pass:** replace every `var(--x, fallback)` in the kit's CSS with All Aces tokens. That removes the `#5b21fb` and slate fallbacks.
 4. The eight cover palettes in `palettes.ts` are the one recorded exception to "no hex outside tokens.css".
 5. Read path: one resolver (`classCover(cls)`) on the class view model, deterministic per class id. An id later dropped from the registry falls back to the subject default.
 
@@ -119,7 +118,7 @@ Confirm in Step 0 that Phases 0–2 are complete. In particular:
 Every screen in plan Phase 3 "UI":
 - the 3-step **create-class flow** with inline dimensions, which warns (never blocks) on availability or a double booking;
 - the class list, and the **class detail workspace**: a hero banner with the background picker, plus tabs;
-- enrolment management and the term picker;
+- enrolment management and the centre closures editor;
 - the admin schedule grid with cover, where the cover picker ranks by who's free;
 - the **class change request** form, with the teacher's own requests on My Classes and in class Settings;
 - the admin **Requests** view, with a nav badge and create-class prefilled from a request;
@@ -171,22 +170,21 @@ Work through these in order:
 3. RPCs and the trigger;
 4. views;
 5. typegen;
-6. seeds: Bright Minds subjects, scales, terms with a half-term break, rooms, classes with schedules and generated sessions, enrolments, an active cover, an open change request, availability rows;
+6. seeds: Bright Minds subjects, scales, centre closures (a Christmas and an Easter closure), rooms, classes with schedules and generated sessions, enrolments, an active cover, an open change request, availability rows;
 7. the two endpoints;
 8. the `packages/shared` kit module;
 9. tests.
 
 **pgTAP:**
-- isolation for all 20 tables;
+- isolation for all 19 tables;
 - **teacher scope:** another teacher's pupils are invisible, and **cover grants access only for the covered dates**, so a past or future cover grants nothing today;
 - a direct teacher UPDATE of any `classes` column is refused;
 - `set_class_background` permissions;
 - `my_staff()` returns exactly the caller's teachers and cover teachers;
-- one active term per centre;
 - audit rows for every audited RPC.
 
 **Vitest:**
-- `regenerate_sessions` skips term breaks and stops at the term end;
+- `regenerate_sessions` skips centre closures and stops at the schedule's `effective_to`;
 - enrolment is refused above the plan's student cap, and under a concurrent race;
 - class change requests: visible to the requester and admins only; a `new_class` request with no class is accepted; a class-scoped kind without a class is refused; a decline without a note is refused;
 - availability rows are editable by their owner and a centre admin only, and never refuse a class assignment;
@@ -214,7 +212,7 @@ Work through these in order:
 
 **The plan's exit:**
 - An admin can create a class and enrol students.
-- The active term resolves to one value everywhere.
+- No session is generated inside a centre closure.
 - A cover assignment changes the effective teacher on the schedule for its date range only.
 - A teacher's change request lands in the admin queue.
 

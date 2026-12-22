@@ -1,4 +1,4 @@
-# Klasio — Full project audit: repo ↔ docs ↔ phase prompts
+# All Aces — Full project audit: repo ↔ docs ↔ phase prompts
 
 *Read-only audit, 9 December 2026. The only file this run created is this one.*
 
@@ -33,7 +33,7 @@ The headlines:
   - Eleven of them grant reads the reference forbids (teachers see every pupil; superadmins see tenant data; pupils see unreleased marks).
   - They create 79 of the 125 tables.
   - Every pending divergence the brief listed (groups, per-session cover, the 4-tier rating enum, VAT in jsonb, attempt counting) is in a prompt. The reference later decided the opposite each time, so the prompts change.
-- **There are three different CLAUDE.md files.** The one in the monorepo still says "Klayo", points at a reference that defines `ai_feedback` and an Anthropic endpoint, and lists an `anthropic` client. The newest one (`docs/klasio-monorepo-CLAUDE.md`) contradicts the plan on sessions, Redis and MFA scope, and drops the styling, globals and git rules.
+- **There are three different CLAUDE.md files.** The one in the monorepo still uses the July product name, points at a reference that defines `ai_feedback` and an Anthropic endpoint, and lists an `anthropic` client. The newest one (`docs/all-aces-monorepo-CLAUDE.md`) contradicts the plan on sessions, Redis and MFA scope, and drops the styling, globals and git rules.
 - **Four reference rules can't be enforced as written:**
   - a teacher's two-column UPDATE on `classes`, which as written also lets them change `hourly_rate`;
   - direct DELETE on `memberships`, which bypasses the last-admin invariant;
@@ -45,7 +45,7 @@ The headlines:
 | # | Do this | Findings | Question |
 |---|---|---|---|
 | 1 | Pick one CLAUDE.md, merge CL-B and CL-C into `klasio/CLAUDE.md`, and delete the other copies | D-07, D-08, D-15, D-01 | Q1 |
-| 2 | Purge the stale Klayo reference and the `anthropic` client from the monorepo; un-ignore `docs/` and move reference/plan/runbook v5 in | D-01, D-14 | Q22 |
+| 2 | Purge the stale July reference and the `anthropic` client from the monorepo; un-ignore `docs/` and move reference/plan/runbook v5 in | D-01, D-14 | Q22 |
 | 3 | Decide the session model (cookie vs bearer, and how PostgREST and Realtime authenticate) before writing Phase 1 | D-02 | Q2 |
 | 4 | Regenerate the prompts from the plan (one per phase, 23), with the canonical read and write patterns, staff login + MFA, and teacher scope | PR-02, PR-04, PR-05, PR-06, PR-07 | Q11 |
 | 5 | Name the mechanism for column-scoped and invariant-protected writes (`classes` background, `centres.code`, `memberships`) | D-03, D-05 | Q7 |
@@ -68,15 +68,15 @@ The brief assumed one monorepo with the specs, standards and prompts all inside 
 | **PROTO** | S1 | `tutorSystem/` (this repo, = the future `klasio-prototype`) | localStorage prototype; 116 tracked files; git clean |
 | **MONO** | S1 | `../klasio/` | npm-workspaces monorepo; one commit `24c881e chore: initial monorepo scaffold` (6 Jul 2026); git clean |
 | **MKT** | S1 (context) | `../klasio-marketing/` | Next.js; 2 commits; `package.json` name `klayo-marketing` |
-| **CL-A** | S2 | `../klasio/CLAUDE.md` | 220 lines, "Klayo", §1–§13. **The only CLAUDE.md in a repo** |
-| **CL-B** | S2 | `OneDrive/Desktop/Klasio Dev Plan/CLAUDE.md` | 258 lines, "Klasio", §1–§14, 19 Sep 2026. **The audit brief's § numbers refer to this file** |
-| **CL-C** | S2 | `docs/klasio-monorepo-CLAUDE.md` | 254 lines, 29 Sep 2026; a security-first rewrite with no § numbers |
+| **CL-A** | S2 | `../klasio/CLAUDE.md` | 220 lines, July product name, §1–§13. **The only CLAUDE.md in a repo** |
+| **CL-B** | S2 | `OneDrive/Desktop/Klasio Dev Plan/CLAUDE.md` | 258 lines, September product name, §1–§14, 19 Sep 2026. **The audit brief's § numbers refer to this file** |
+| **CL-C** | S2 | `docs/all-aces-monorepo-CLAUDE.md` | 254 lines, 29 Sep 2026; a security-first rewrite with no § numbers |
 | **TESTS-README** | S2 | `../klasio/supabase/tests/README.md` | identical to `OneDrive/…/supabase README.md` |
 | **DB-README** | S2 | `../klasio/packages/db/README.md` | identical to `OneDrive/…/packages README.md` |
 | **PNI** | S2 | `../klasio/docs/PHASE-N-INVENTORY.md` | template; MONO's `docs/` is git-ignored |
-| **REF** | S3 | `docs/Klasio-Data-Layer-Reference.md` | **v5**, 2,589 lines |
-| **PLAN** | S3 | `docs/klasio-development-plan.md` | 23 phases, decisions #1–#63, 762 lines |
-| **RUN** | S3 | `docs/klasio-setup-runbook.md` | Sept 2026 revision |
+| **REF** | S3 | `docs/AllAces-Data-Layer-Reference.md` | **v5**, 2,589 lines |
+| **PLAN** | S3 | `docs/all-aces-development-plan.md` | 23 phases, decisions #1–#63, 762 lines |
+| **RUN** | S3 | `docs/all-aces-setup-runbook.md` | Sept 2026 revision |
 | **SB-README** | S3 | `supabase/README.md` (PROTO) | rewritten per RUN L406 |
 | **TODO** | S3 | `OneDrive/Desktop/Klasio Dev Plan/KLASIO TODO.md` | 52 bullets; not in any repo (the brief expected `docs/KLASIO_TODO.md`) |
 | **P0…P18** | S4 | `OneDrive/Desktop/Klasio Dev Plan/Prompts/klasio-phase-N-prompt.md` | 19 prompts, 16 Jul 2026 23:52. Cited as `pN:L` |
@@ -113,7 +113,7 @@ There is no `packages/ui`, `e2e/`, `features/`, `components/ui/`, `services/` or
 - `supabase/README.md`
 - `class-covers-kit/` (KIT, a TS/React kit, a template SQL file)
 - `scripts/class-covers/`
-- `design_extract/` (a legacy "TutorOS" design export)
+- `design_extract/` (a legacy design export)
 - `INVENTORY.md`
 
 ### 2.3 Database objects
@@ -132,7 +132,7 @@ There is no `packages/ui`, `e2e/`, `features/`, `components/ui/`, `services/` or
 
 ### 2.5 Web routes and NAV_CONFIG
 
-- **MONO `apps/web`:** one route, `/` ("Klayo — Coming soon", `app/routes/index.tsx`). It has no NAV_CONFIG, no AppProvider and no not-found route.
+- **MONO `apps/web`:** one route, `/` (a "Coming soon" page, `app/routes/index.tsx`). It has no NAV_CONFIG, no AppProvider and no not-found route.
 - **PROTO `NAV_CONFIG`** (`shared.jsx:515`), the behavioural spec:
   - roles `superadmin`, `admin`, `teacher`, `student` (solo registers `NAV_CONFIG.solo` from `index.html:236`)
   - 37 page ids: `dashboard, centres, users, revenue, pricing, engagement, support, security, system, storage, controls, settings, students, teachers, people, classes, subjects, schedule, attendance, resources, invoices, timesheets, reports, analytics, comms:safeguarding, team, plans, timetable, lesson_planner, homework, progress, tracking, timesheet, homework:assignments, homework:submitted, homework:results, sessions`
@@ -230,15 +230,15 @@ Severity: **P0** blocker (security, RLS, safeguarding, tenancy, secrets, AI or p
 | **PR-16** | P0 | Prompts | **Pupils see marks before they're released.** Pupils read `submissions` and `answers` directly, so auto-marked `score` and `marks_awarded` show before `marks_released_at` | P10:L15, L20 | REF L2281–2282 (column gate via `v_my_submissions`/`v_my_answers`), L49 | Pupils read only through the `v_my_*` views | P10 |
 | **D-05** | P1 | Docs | **More column and invariant rules with no named mechanism.** `centres` UPDATE says "never `code`", and only a test enforces it. `memberships` allows direct UPDATE and DELETE by centre_admin with "role + dsl_role changes audited". But the last-admin and owner invariants live only inside `set_member_role`, and auditing a direct UPDATE needs a trigger REF doesn't name. A direct PostgREST DELETE can remove a centre's last admin or the owner's membership | REF L2234, L2236, L2117–2118 ("enforced by a constraint, a trigger or an RPC"), L2495–2496; PLAN L136 (tests only the `code` case) | REF L2115 ("never by the UI alone") | Q7. Make role and DSL changes RPC-only, or name BEFORE UPDATE/DELETE triggers. State how `centres.code` is guarded (trigger or column GRANT). Add tests | REF §1 + matrix, PLAN Phase 1 tests |
 | **D-06** | P1 | Docs | **A pupil can't read any teacher's name.** `profiles` SELECT is "self; staff in a shared centre", and views run as `security_invoker`. So `v_class_summary`'s effective teacher, announcement authors and message senders all resolve to nothing for pupils, though decision #60 shows pupils "who" teaches the session | REF L2235, L122 (`display_name` "what … other users see"), L2126; PLAN #60 L74 | PLAN #60 | Q18. Add a display-name-only read path for pupils, e.g. `v_staff_directory` (`id`, `display_name`, `avatar_file_id` for staff who share a class with the caller), to REF Part II and PLAN Phase 1 | REF, PLAN |
-| **D-07** | P1 | Docs | **There are three divergent CLAUDE.md files.** Only CL-A (July, "Klayo") is in a repo. The brief and the prompts use CL-B's section numbers, and CL-B is only on OneDrive. CL-C (newest, in PROTO `docs/`) is a different document. CL-A L3 and CL-B L3 both say "this file wins" | Hashes differ (`ac8dd9…`, `f45cc9…`, `fb0012…`); CL-A L1; CL-B L1; CL-C L1 | each other | Merge into one file at `klasio/CLAUDE.md` (Q1). Delete the OneDrive copy and `docs/klasio-monorepo-CLAUDE.md` after merging | CL-A, CL-B, CL-C |
+| **D-07** | P1 | Docs | **There are three divergent CLAUDE.md files.** Only CL-A (July, old product name) is in a repo. The brief and the prompts use CL-B's section numbers, and CL-B is only on OneDrive. CL-C (newest, in PROTO `docs/`) is a different document. CL-A L3 and CL-B L3 both say "this file wins" | Hashes differ (`ac8dd9…`, `f45cc9…`, `fb0012…`); CL-A L1; CL-B L1; CL-C L1 | each other | Merge into one file at `klasio/CLAUDE.md` (Q1). Delete the OneDrive copy and `docs/all-aces-monorepo-CLAUDE.md` after merging | CL-A, CL-B, CL-C |
 | **D-08** | P1 | Docs | **CL-C, the newest standards file, drops rules the others carry:** no Tailwind (CSS Modules and tokens), no parent role, the seven globals, NAV_CONFIG, query keys, vertical-slice order, the ban on git writes, comment rules and the phase inventory. If CL-C replaces CL-A, all of these disappear | CL-C has zero hits for `Tailwind`, `tokens.css`, `parent`, `AppProvider`, `NAV_CONFIG`, `queryKey`, `slice order`, `PHASE-N-INVENTORY`; CL-B §3.3–3.4 L28–29, §6, §7, §8, §14 L248–258 | PLAN #1, #2, #13, DoD L622 | Merge (Q1): CL-B's engineering sections plus CL-C's security sections | CL-C (or the merged file) |
 | **D-09** | P1 | Docs | **Redis.** CL-C requires `@fastify/rate-limit` "backed by Redis — not the in-memory default". A locked decision and both other CLAUDE files forbid Redis | CL-C L143 | PLAN #14 L28; CL-A L96, L219; CL-B §11 L133, §14 L256 | Q4 | CL-C |
 | **D-10** | P1 | Docs | **CL-C narrows MFA.** It makes TOTP mandatory only for `centre_admin` and DSL holders, while PLAN, REF and RUN require it for every staff sign-in | CL-C L61 | PLAN #20 L34, divergence L671; REF L2376; RUN B2 L146 ("every staff session must reach AAL2") | Q5 | CL-C |
 | **D-11** | P1 | Docs | **Audited reads.** CL-C says safeguarding, health, emergency-contact and consent records are "never read through plain PostgREST", only through an audited endpoint or RPC. REF grants plain SELECT policies on all four, and Part III defines no audited read path | CL-C L43, L107, L232; REF L2240–2242, L2309–2310; Part III L2352–2582 | each other | Q6 | REF or CL-C |
 | **D-12** | P1 | Docs | **The RLS test runner is undecided, and the repo implements neither option.** The docs offer Vitest (`test:integration`, `test:isolation -w apps/api`, a TS harness) or pgTAP (`supabase test db`), and PLAN contradicts itself (#5 vs #8). MONO has no `test` script and no vitest, and CI runs no tests | PLAN #5 L19 vs #8 L22; CL-A L100; CL-B §12 L137; TESTS-README L13–21; RUN L327, L341; SB-README L22, L65; CL-C L24, L243; MONO root `package.json`; `ci.yml` L26–33 | each other | Q3. Then update PLAN #5, CL-B §12 and TESTS-README, and add the scripts and CI steps | PLAN, CL-B, TESTS-README, `../klasio/package.json`, `ci.yml` |
 | **D-13** | P1 | Docs | **TESTS-README is stale and partly wrong.** <br>• Outdated: a `klayo-dev` cloud project, an `is_dsl=true` fixture, an `ai_feedback` row, and a `student_health` rule that omits the teacher `privacy_flag` path. <br>• It claims a required CI job `isolation-tests` that doesn't exist. <br>• The fixture lacks the actors PLAN L136 needs: superadmin with a support session, account owner, dual-role admin+teacher, covering teacher, DSL lead/deputy. <br>• Its extra-assertions table misses `consents`, `safeguarding_incidents` (raiser/restricted), `centre_privacy_settings`, `platform_settings` (readable only via `v_platform_status`), `files` (INSERT service-role only) and the `v_my_*` column gates | TESTS-README L11, L15, L39–46, L162, L167, L177; `ci.yml` L10–33 (only job `verify`); REF L2237, L2241–2242, L2281–2282, L2309, L2312, L2318, L2329 | PLAN #8, #12, L136; REF matrix | Rewrite after Q3 | `../klasio/supabase/tests/README.md` |
-| **D-14** | P1 | Docs | **MONO git-ignores `docs/`,** so canonical docs and phase inventories can't be committed. RUN's "move the three docs into `klasio/docs/`" hasn't happened, and `docs/` holds only the stale Klayo reference (D-01) | `../klasio/.gitignore:21–22`; `git status --ignored` → `!! docs/` | RUN D1 L249, L256; PLAN DoD L622; CL-A §2 L19 | Q22 | `../klasio/.gitignore`, `../klasio/docs/` |
-| **D-15** | P1 | Docs | **The standards cite the wrong reference.** CL-B says "`docs/Klasio-Data-Layer-Reference.docx` (v2) — all 77 tables", and CL-A says the same with "Klayo". CL-B also names `docs/SETUP-TODO.md`, which exists nowhere. REF is v5 `.md`, 125 tables | CL-A L17; CL-B §2 L17, L20 | REF L1, L64; PLAN L5; RUN L408; CL-C L9 | Update the authority table (§8, edit 1) | CL-A/CL-B (merged file) |
+| **D-14** | P1 | Docs | **MONO git-ignores `docs/`,** so canonical docs and phase inventories can't be committed. RUN's "move the three docs into `klasio/docs/`" hasn't happened, and `docs/` holds only the stale July reference (D-01) | `../klasio/.gitignore:21–22`; `git status --ignored` → `!! docs/` | RUN D1 L249, L256; PLAN DoD L622; CL-A §2 L19 | Q22 | `../klasio/.gitignore`, `../klasio/docs/` |
+| **D-15** | P1 | Docs | **The standards cite the wrong reference.** CL-B says "`docs/Klasio-Data-Layer-Reference.docx` (v2) — all 77 tables", and CL-A says the same with the July product name. CL-B also names `docs/SETUP-TODO.md`, which exists nowhere. REF is v5 `.md`, 125 tables | CL-A L17; CL-B §2 L17, L20 | REF L1, L64; PLAN L5; RUN L408; CL-C L9 | Update the authority table (§8, edit 1) | CL-A/CL-B (merged file) |
 | **D-16** | P1 | Docs | **`packages/ui` contradiction** (suspect 4) | §4 #4 | PLAN #1, #6 | Q9. Then fix CL-B §13's tree, lookup table and "third package" rule, PLAN Phase 0 L109, and CL-C's Stack | CL-B, CL-C, PLAN |
 | **D-17** | P1 | Docs | **Where schemas, formatters and the Supabase client factory live** (suspect 5) | §4 #5 | PLAN #3 L17 | `packages/shared` for schemas, formatters and constants. State where client factories live (DB-README vs RUN D1 L245 / CL-C L22) | CL-B §8, CL-B §13 L160, RUN D1 L245, CL-C L22, DB-README |
 | **DB-01** | P1 | DB | **Typegen isn't wired up.** `types.gen.ts` is a hand-written placeholder and there's no `db:types` script. DB-README says "CI will fail if they drift", but CI has no such step | `packages/db/src/types.gen.ts:1–10`; MONO `package.json` scripts; DB-README L25, L28; `ci.yml` | CL-B §3.3 L28, §13 L230; PLAN slice order L90 | Add `db:types` (`supabase gen types typescript --local > packages/db/src/types.gen.ts`) and a CI drift check | `../klasio/package.json`, `ci.yml` |
@@ -289,7 +289,7 @@ Severity: **P0** blocker (security, RLS, safeguarding, tenancy, secrets, AI or p
 | **API-05** | P2 | API | **Missing before the first tenant route:** a CORS plugin driven by `WEB_ORIGIN`, an error-envelope handler, helmet and rate limiting (`plugins/` is empty). The local port is 8787, where RUN says 3000 | `apps/api/src/app.ts:6–13`; `plugins/.gitkeep`; `env/index.ts:24`; `apps/api/.env.example:3` | CL-B §5 L51, §10 L124; RUN D4 L300, L333; CL-C L143–146 | Add these in Phase 1, and settle on one local port | `apps/api/src/`, RUN or env |
 | **API-06** | P2 | API | **Comment conventions broken.** There's multi-paragraph JSDoc in app code, and a comment that will go stale ("The only endpoint in the Phase 0a scaffold") | `apps/api/src/lib/supabaseAdmin.ts:5–14`; `apps/api/src/routes/health.ts:5`; `packages/shared/src/env/index.ts:3–10` | CL-B §6 L56, L80–81 | Trim to one-line comments that explain why | those files |
 | **REPO-02** | P2 | Repo | **GitHub Actions are pinned to tags, not SHAs** | `ci.yml:15, 18` | CL-C L242 | Pin to SHAs | `ci.yml` |
-| **N-01** | P2 | Repo | **"Klayo" naming throughout MONO and MKT** (suspect 10) | 21 tracked MONO files, including `package.json` names, `supabase/config.toml:3`, `apps/web/index.html:6`, `index.tsx:14`; MKT `package.json` | Product name Klasio (REF L33) | Rename `@klayo/*` → `@klasio/*` and the rest. KIT already imports `@klasio/shared` (KIT L32) | MONO, MKT |
+| **N-01** | P2 | Repo | **Old product naming throughout MONO and MKT** (suspect 10) | 21 tracked MONO files, including `package.json` names, `supabase/config.toml:3`, `apps/web/index.html:6`, `index.tsx:14`; MKT `package.json` | Product name All Aces (REF L33) | Rename `@klayo/*` → `@klasio/*` and the rest. KIT already imports `@klasio/shared` (KIT L32) | MONO, MKT |
 | **PR-36** | P2 | Prompts | **Slice order is broken.** Tests come after UI in P3–P17, and typegen isn't a step in P8–P12 | e.g. P3:L43–55; P12 WP4/WP5; P13 WP3/WP4 | PLAN L83–95; CL-B §3.3 L28 | Order the work packages migration → … → tests → UI | prompts |
 | **PR-37** | P2 | Prompts | **Definitions of done differ from PLAN's.** P12–P18 have no lint, typecheck or test step, and most prompts have no preview deploy, seeds or "no mocks" rule. Every prompt writes `PHASE-N-INVENTORY.md` at Step 0 as a discovery note, not as a record of what shipped | PLAN L611–622 vs each prompt's DoD | PLAN DoD; PNI L3 | Paste PLAN's DoD verbatim into each prompt | prompts |
 | **PR-38** | P2 | Prompts | **Prompts cite CL-A's section numbers and a non-existent file.** "CLAUDE.md §10" is CL-A's number for the no-Redis rule (CL-B §11), and they name `docs/SETUP-TODO.md` | P0:L86; P1:L97; P3:L63; P5:L33; P8:L45 | CL-B §11 L133; RUN | Cite rules by name, not section number | prompts |
@@ -314,7 +314,7 @@ The suspects in the brief were written against the **July** docs. Several have b
 | 7 | Marketing site | **Confirmed** | PLAN Phase 0 L107 wires the Vercel project `klasio-marketing`. RUN A3 L75, B3 L161 and D4 L336 say Phase 17. PLAN #19 L33 says Next.js in a separate repo (also L572). CL-A L146 says "Astro → Vercel", which contradicts its own L11 ("Next.js") and PLAN #19. **No** current doc puts marketing in the monorepo or on Cloudflare Pages. **P0:L26 and P18:L30 do put it in the monorepo** (`apps/marketing`). MKT already exists locally as `klayo-marketing`, although RUN A3 L75 says "created in Phase 17, not now". → D-19, PR-09 |
 | 8 | RLS test runner | **Confirmed — the repo implements none** | Vitest: CL-B §12 L137 (`npm run test:integration`), CL-A L100 (`pnpm test:integration`), PLAN #5 L19, TESTS-README L13–21 (`npm run test:isolation -w apps/api`, `.test.ts`, "ephemeral Postgres instance" in CI). pgTAP: PLAN #8 L22, RUN L327 and L341 (`supabase test db`), SB-README L22 and L65, CL-C L24 and L243. **MONO:** no `test`, `test:integration` or `test:isolation` script; no vitest dependency; no files in `supabase/tests/` other than README; CI (`ci.yml` L26–33) runs typecheck, lint and build only. → D-12 |
 | 9 | AI remnants | **Confirmed (worse than suspected)** | TESTS-README L167 has an `ai_feedback` row. CL-A L130 and L189 list an **`anthropic`** service client in `apps/api/src/lib`. MONO's local `docs/Klayo-Data-Layer-Reference.md` (git-ignored, but it is the file CL-A §2 points to) defines `ai_feedback` (L476–484), consent type `ai_marking` (L146), a "Homework AI" endpoint `POST /v1/homework/submissions/:id/draft-feedback` described as "Anthropic API call" (L1010–1014) and `approve_feedback` (L1099). PROTO is clean: the only hits are "replaces the AI-feedback feature" (`Reports.jsx:3`, `INVENTORY.md:258`) and SB-README L115 ("**no** `ai_feedback` table"). No `openai`/`llm`/`gpt` anywhere. → D-01, D-13 |
-| 10 | Old names | **Confirmed** | `klayo` appears in **21 tracked MONO files**: package names `@klayo/*`, `README.md`, CL-A, `supabase/config.toml:3` (`project_id = "klayo"`), `apps/web/index.html:6`, the `index.tsx:14` heading, the env schemas and `tsconfig.base.json` paths. It also appears in PNI L3 and L121 (`docs/klayo-development-plan.md`), TESTS-README L11 (`klayo-dev`) and MKT `package.json` (`klayo-marketing`). In PROTO, `tutoros.*` storage keys and `students.tutoros.app` are intentional and recorded (PLAN divergences L663 and L711, Phase 18 L587). "TutorOS" appears only in `INVENTORY.md` (3×) and `design_extract/` (legacy export). `tutorSystem` appears in `package.json` (repo URL) and RUN L73 and L9, which name the pending transfer. → N-01 |
+| 10 | Old names | **Confirmed** | `klayo` appears in **21 tracked MONO files**: package names `@klayo/*`, `README.md`, CL-A, `supabase/config.toml:3` (`project_id = "klayo"`), `apps/web/index.html:6`, the `index.tsx:14` heading, the env schemas and `tsconfig.base.json` paths. It also appears in PNI L3 and L121 (`docs/klayo-development-plan.md`), TESTS-README L11 (`klayo-dev`) and MKT `package.json` (`klayo-marketing`). In PROTO, `tutoros.*` storage keys and `students.tutoros.app` are intentional and recorded (PLAN divergences L663 and L711, Phase 18 L587). The prototype's original working name appears only in `INVENTORY.md` (3×) and `design_extract/` (legacy export). `tutorSystem` appears in `package.json` (repo URL) and RUN L73 and L9, which name the pending transfer. → N-01 |
 | 11 | Supabase key names | **Refuted in docs, confirmed in code** | REF Conventions L47 now defines "system / service-role" as the Railway service using the **secret key (`sb_secret_…`)**. RUN decision 4 L22, B2 L139–140 and D4 L302–305, SB-README L79–82 and CL-C L40 and L167 all use publishable/secret keys + JWKS. CL-B §10 L125 and §14 L253 still say "service-role" with no key definition. **MONO code** uses the legacy names: `SUPABASE_SERVICE_ROLE_KEY` (`apps/api/.env.example:9–10`, `packages/shared/src/env/index.ts:28`, `apps/api/src/lib/supabaseAdmin.ts:16–22`) and `VITE_SUPABASE_ANON_KEY` (`apps/web/.env.example:3`, `env/index.ts:14`, `apps/web/src/lib/supabase.ts:7`). There is no JWKS verification and no `SUPABASE_JWKS_URL`. → API-02 |
 | 12 | Staff sign-in through the API | **Refuted in docs, confirmed in prompts** | REF Part III L2365–2366 lists `POST /v1/auth/staff/login` and `/mfa/verify`. The note at L2376 and the lockout policy at L326 say the API owns lockouts. `auth_attempts` and `account_lockouts` are Part I tables and matrix rows. PLAN Phase 1 L128–130 no longer depends on Supabase Auth hooks (REF L27 records the removal). **P1:L82** builds staff login as a browser-side Supabase email+password form, and **no prompt** creates `auth_attempts`, `account_lockouts` or the staff login/MFA endpoints. → PR-04 |
 | 13 | Roles and DSL | **Partly** | CL-B §1 L9 (and CL-A L9) says "Five roles — Superadmin, Account Owner, Centre Admin, Teacher, Student" and "DSL … is a capability flag". REF L7, PLAN #15 L29 and #16 L30 say membership roles are only centre_admin, teacher and student; superadmin is a platform claim; ownership is the field `accounts.owner_profile_id`; DSL is `memberships.dsl_role = lead \| deputy`. TESTS-README L45 uses `is_dsl=true` as a fixture attribute, and P4:L60 says "flip `is_dsl`". **Helper functions that exist in code: none** (no migrations). REF defines `is_dsl(centre)` (`dsl_role IS NOT NULL`, L2068) and `is_account_owner(account)` (L2067). CL-B §11 L132 gates PostHog on `activeRole ∈ {account_owner, …}`, a value set REF doesn't define. → D-23 |
@@ -544,7 +544,7 @@ These are questions only. Each lists its options with the recommended default fi
 17. **Who reads a safeguarding concern about the account owner?** (D-31) This is the open ruling at PLAN L632.
     (a) **A named "allegations contact" per account, a second person who isn't the owner, with the LADO route shown to the raiser — recommended.**
     (b) No in-app reader; the raiser is sent to the LADO (current behaviour).
-    (c) Klasio support, under a support session.
+    (c) All Aces support, under a support session.
 18. **What may a pupil see about staff?** (D-06)
     (a) **Display name and avatar for staff who teach or cover one of their classes, through a dedicated view — recommended.**
     (b) Display name of any staff member at the centre.
@@ -612,10 +612,10 @@ The answers are now in REF, PLAN and RUN as decisions #64–#71. The line number
 - **RUN:** A3, the B3 table, D4 `WEB_ORIGIN`, the stage C order, and the change log.
 
 The consistency re-check is clean: 126 tables = 126 matrix rows, all on PLAN `Tables:` lines; 42 views; 45 endpoints; 85 RPCs; 17 helpers. Two rulings changed shape when written up:
-- **Q24:** sessions are already bounded by the class's term (`classes.term_id`, schedule `effective_from`/`effective_to`), so REF now says so explicitly instead of gaining a `horizon_weeks` column.
+- **Q24:** sessions are already bounded by the class's term (`classes.term_id`, schedule `effective_from`/`effective_to`), so REF now says so explicitly instead of gaining a `horizon_weeks` column. *(Superseded by plan decision #83: there are no terms; each schedule's required `effective_to` is the horizon.)*
 - **Q18:** a pupil can't read staff through a `security_invoker` view, so the "dedicated view" is the SECURITY DEFINER function `my_staff()`. On 9 Dec the founder extended it to staff members of the pupil's own message threads (DSL observers stay unnamed), so it was renamed from `my_teachers()`.
 
-**Step 2 (9 December 2026).** `docs/klasio-monorepo-CLAUDE.md` is now the single merged standards file: the OneDrive CL-B's numbered engineering rules plus CL-C's security rules, with every §7.1 answer applied, in 19 sections. Two conflicts the audit hadn't listed were settled in it:
+**Step 2 (9 December 2026).** `docs/all-aces-monorepo-CLAUDE.md` is now the single merged standards file: the OneDrive CL-B's numbered engineering rules plus CL-C's security rules, with every §7.1 answer applied, in 19 sections. Two conflicts the audit hadn't listed were settled in it:
 - Migration files keep the Supabase CLI's timestamped names, not `NNNN_`.
 - `packages/db` holds types only; RUN D1 was aligned to match.
 
@@ -624,7 +624,7 @@ The OneDrive `CLAUDE.md` is superseded but hasn't been deleted.
 **Step 3 (11 December 2026), in `../klasio`, uncommitted.** The founder chose to **keep the canonical docs in the prototype repo**, which supersedes Q22. So the monorepo's `docs/` stays git-ignored, and its CLAUDE.md §2 points agents at the prototype's `docs/`. What changed:
 - `CLAUDE.md` replaced with the merged file; the stale `docs/Klayo-Data-Layer-Reference.md` deleted.
 - `docs/PHASE-N-INVENTORY.md`, `supabase/tests/README.md` (now pgTAP), `packages/db/README.md` and `README.md` rewritten.
-- Klayo → Klasio throughout; every external dependency pinned to its installed version; the lockfile regenerated.
+- The July product name replaced throughout; every external dependency pinned to its installed version; the lockfile regenerated.
 - `GET /v1/health` and `GET /v1/version`.
 - Env schemas use the runbook D4 names and fail fast outside development.
 - The browser client never persists a session; the secret-key client reads `SUPABASE_SECRET_KEY`.
@@ -648,8 +648,8 @@ None of these has been applied. Edits marked *(after Qn)* depend on that answer,
 
 1. **Authority table** (CL-B §2 L17, L20; CL-A L17):
    - Old: `` `docs/Klasio-Data-Layer-Reference.docx` (v2) | All 77 tables, columns, RLS matrix, endpoints, RPCs, derived views. ``
-   - New: `` `docs/Klasio-Data-Layer-Reference.md` (v5) | All 125 tables, columns, RLS matrix, helpers, views, endpoints, RPCs. ``
-   - Replace the `docs/SETUP-TODO.md` row with `` `docs/klasio-setup-runbook.md` | Accounts, environments, provider config, env vars. ``
+   - New: `` `docs/AllAces-Data-Layer-Reference.md` (v5) | All 125 tables, columns, RLS matrix, helpers, views, endpoints, RPCs. ``
+   - Replace the `docs/SETUP-TODO.md` row with `` `docs/all-aces-setup-runbook.md` | Accounts, environments, provider config, env vars. ``
 2. **Roles** (CL-B §1 L9):
    - Old: "Five roles — Superadmin, Account Owner, Centre Admin, Teacher, Student. **DSL … is a capability flag, not a role.**"
    - New: "Membership roles are `centre_admin`, `teacher` and `student`; a person may hold several. Superadmin is a platform claim. Account ownership is `accounts.owner_profile_id`, a field. DSL is `memberships.dsl_role` (`lead` or `deputy`), a capability. There is no Parent role."
@@ -671,9 +671,9 @@ None of these has been applied. Edits marked *(after Qn)* depend on that answer,
     - L143 "backed by Redis — not the in-memory default" → "backed by a Postgres store (decision #14) — not the in-memory default once there is more than one instance".
     - L116–117: `supabase.from('memberships').update({ dsl_role: … })` → `supabase.rpc('set_dsl_role', { p_membership: id, p_role: patch.dsl_role })`.
     - L43 and L107: reword to the Q6 answer.
-11. **From CL-A:** remove `anthropic` (L130, L189); "Astro" → "Next.js" (L146); `pnpm` → `npm run` (L27, L100, L105); "Klayo" → "Klasio" throughout.
+11. **From CL-A:** remove `anthropic` (L130, L189); "Astro" → "Next.js" (L146); `pnpm` → `npm run` (L27, L100, L105); every old product name → "All Aces" throughout.
 
-### 8.2 `docs/klasio-development-plan.md`
+### 8.2 `docs/all-aces-development-plan.md`
 
 12. **#5 (L19)** *(after Q3)*: "Vitest · integration suite against local Supabase with per-role clients · Playwright for E2E smoke" → "pgTAP (`supabase test db`) for RLS isolation · Vitest for unit, RPC and endpoint tests · Playwright for E2E smoke".
 13. **Phase 0 CI bullet (L106)**: "CI: GitHub Actions — lint, typecheck, build on every PR" → "CI: GitHub Actions — lint, typecheck, build, `supabase start` + `db reset` + `test db`, Playwright smoke, on every PR (RUN D4)".
@@ -687,7 +687,7 @@ None of these has been applied. Edits marked *(after Qn)* depend on that answer,
 21. **Phase 9 (L346)** *(after Q8)*: state the message-edit rule and the re-scan.
 22. **Open rulings (L632)** *(after Q17)*: record the decision, then delete the row.
 
-### 8.3 `docs/Klasio-Data-Layer-Reference.md`
+### 8.3 `docs/AllAces-Data-Layer-Reference.md`
 
 23. **`classes` matrix row (L2250) and Part III L2397** *(after Q7)*: "teacher (own classes) — `cover_preset_id` / `cover_icon_id` only, written through `PUT /v1/classes/:id/background`" → "— (teachers have no UPDATE policy); the endpoint calls `set_class_background(class, preset, icon)`, SECURITY DEFINER, which checks centre_admin or class teacher and `writes_allowed()`". Add the RPC to Part III.
 24. **`centres` (L2234) and `memberships` (L2236)** *(after Q7)*: name the guards. For example, a BEFORE UPDATE trigger rejecting changes to `code`/`previous_code*` outside `change_centre_code`; `memberships` UPDATE/DELETE "— (through `set_member_role` / `set_dsl_role` only)".
@@ -699,7 +699,7 @@ None of these has been applied. Edits marked *(after Qn)* depend on that answer,
 30. **Q24 gaps**: typed risk thresholds, `centre_register_settings.horizon_weeks`, and an `export_timesheets` RPC (Audited: yes).
 31. **If Q6 = (a) or (b)**: add the audited read RPCs to Part III and change the matching SELECT cells to "via `read_…()` only".
 
-### 8.4 `docs/klasio-setup-runbook.md`
+### 8.4 `docs/all-aces-setup-runbook.md`
 
 32. Reorder stage C to C1, C2, C3, C4, C5, C6 (L184–229).
 33. D4 L333: make the local API port match the code (`3000` in RUN vs `8787` in `env/index.ts:24`), one way or the other.
@@ -727,7 +727,7 @@ None of these has been applied. Edits marked *(after Qn)* depend on that answer,
 37. L3:
     - Old: "if the plan and the inventory conflict, the inventory wins"
     - New: "this records what shipped; where it differs from the plan or reference, those stay authoritative and the difference is added to the plan's divergence table or fixed in the doc"
-    - Also `klayo-development-plan.md` → `klasio-development-plan.md`, here and at L121.
+    - Also `klayo-development-plan.md` → `all-aces-development-plan.md`, here and at L121.
 38. L95: `supabase/seed/` → `supabase/seed.sql` *(after Q10)*.
 
 ### 8.8 Not docs, but blocking the doc fixes
@@ -772,7 +772,7 @@ $ md5sum  (prompt copies: OneDrive vs Downloads)
   → P0, P1, P2, P3, P4, P18 differ; P5–P17 identical
 $ md5sum  (standards)
   → OneDrive packages README == MONO packages/db/README.md; OneDrive supabase README == MONO supabase/tests/README.md
-  → CLAUDE: MONO ac8dd9…, OneDrive f45cc9…, PROTO docs/klasio-monorepo-CLAUDE.md fb0012… (all different)
+  → CLAUDE: MONO ac8dd9…, OneDrive f45cc9…, PROTO docs/all-aces-monorepo-CLAUDE.md fb0012… (all different)
 
 $ node consistency.mjs REF PLAN
   Part I tables: 125  matrix rows: 125  plan Tables-line tokens ⊇ all 125

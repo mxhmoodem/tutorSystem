@@ -1,4 +1,4 @@
-# Klasio UI component inventory
+# All Aces UI component inventory
 
 Taken from the prototype (`tutorSystem`, 9 Dec 2026) to plan `packages/ui` and `apps/web` in the monorepo. References are `file:line` in the prototype, which stays the behavioural spec. Placement follows monorepo CLAUDE.md §13:
 
@@ -29,7 +29,7 @@ Taken from the prototype (`tutorSystem`, 9 Dec 2026) to plan `packages/ui` and `
 | Fonts | — | `@fontsource-variable`; the mono font is for figures |
 | `setAccent(hex)` | `window.__setAccent`, `shadeColor` | Rewrites `--accent-*` at runtime. Never cache a resolved colour in JS |
 | `Icon` | `PATHS` :77 (67 outline icons) + `Icon` :151 · duplicates `Ico` (Homework), `ResTypeGlyph` (Resources) | Wraps `lucide-react` (D7). Typed `name` union mapping our names to Lucide icons; nothing imports Lucide directly. The default changes from 16px / 1.5 stroke to 18px / 1.75 (§7). `aria-hidden` unless given a `label` |
-| `Logo` | `KlasioMark`, `KlasioLogo` :168 | |
+| `Logo` | `BrandLogo` :175 | |
 | `PageFrame` | `LAYOUT`, `pageFrame()`, `Page` :1161 | Max 1600, narrow 900, gutter 32 |
 
 ---
@@ -67,7 +67,7 @@ Taken from the prototype (`tutorSystem`, 9 Dec 2026) to plan `packages/ui` and `
 
 | Component | Replaces | Uses | States | Fix |
 |---|---|---|---|---|
-| ★ StatusPill | `StatusPill` :242 + `Badge` :181 · Homework `Pill`/`StatusBadge`/`HwStatusPill` · `InvStatusBadge` · `TsStatusBadge`, `TsTypePill` · `SAStatusPill`, `SAPlanPill`, `SARolePill` · `RowStatusPill`, `AccountStatusBadge` · `StuSessionPill` · `TermStatusPill` · `StgCatBadge` · `ScorePill` · `RoleChip` | 212+ | every tone, with and without dot | Takes a typed `tone`. The free-text `STATUS_TONE_MAP` guesser goes; each domain maps its enum to a tone in a typed record in `packages/shared/src/constants/` |
+| ★ StatusPill | `StatusPill` :242 + `Badge` :181 · Homework `Pill`/`StatusBadge`/`HwStatusPill` · `InvStatusBadge` · `TsStatusBadge`, `TsTypePill` · `SAStatusPill`, `SAPlanPill`, `SARolePill` · `RowStatusPill`, `AccountStatusBadge` · `StuSessionPill` · `StgCatBadge` · `ScorePill` · `RoleChip` | 212+ | every tone, with and without dot | Takes a typed `tone`. The free-text `STATUS_TONE_MAP` guesser goes; each domain maps its enum to a tone in a typed record in `packages/shared/src/constants/` |
 | Tag / FilterChip | `Chip`, `NotifChip` (Comms) · `HubFilterChip` (Tracking) · `ResMetaPill`, `ResVisTag` · `RptTag` · `TsCoverTag`, `TsPayChip` · `GradeChip` studentData.jsx:477 | — | static, icon, selectable, removable | |
 | ★ Avatar + AvatarGroup | `Avatar` :263 · Homework `Avatar` · `ChatAvatar` · `AvatarStack` Communications.jsx:1285 | 62 | initials, image, sizes, group with +N | Colour from a token palette, not hex |
 | ★ Card | `Card` :1319 · Homework `Card` (hoverable/onClick) · `RailCard` · `Pad` (Solo) | 319 | plain; header with title, subtitle, icon, actions; interactive | An interactive card is a real `<button>` or `<a>` |
@@ -169,7 +169,7 @@ The checklist for each slice. Anything ending in `Page` becomes a thin route. Bu
 - **invoices** (Invoices.jsx): `AdminInvoicesPage`, `InvoiceRow`, `InvoiceDetailDrawer`, `InvMetaBox`, `InvCreateModal`, `InvReconModal` (CSV), `InvTaxModal`.
 - **timesheets** (Timesheets.jsx): `TeacherTimesheetPage`, `TeacherEntryRow`, `AddEntryModal`, `AdminTimesheetsPage`, `TeacherSummaryRow`, `AdminTimesheetDetailPage`, `AdminTimesheetEntryRow`, `TsPeriodNav`, `TsSummaryRows`, `TsTypeBreakdown`, `TimesheetPrintDoc` (print).
 - **centres, billing, storage** (Centres, Settings, Storage): `CentresPage`, `CentreTile`, `CentreRow`, `CentreDrawer`, `CentreCodeDialog`, `BillingTab`, `StorageAdminPanel`, `StorageOwnerPanel`, `StgCategorySplit`, `StgInsightRow`.
-- **settings** (Settings.jsx): `SettingsPage`, `AccountTab`, `NotificationsTab`, `AppearanceTab` (`AccentControl`), `CentreTab` (`TermsEditor`, `WorkingHoursPaySection`, `PupilPrivacyCard`), `TeachingTab`, `CommsTab`, `PlatformTab`, `StudentSettingsPage`, `StudentCredentialModal`, `StaffSettingsPage`.
+- **settings** (Settings.jsx): `SettingsPage`, `AccountTab`, `NotificationsTab`, `AppearanceTab` (`AccentControl`), `CentreTab` (`WorkingHoursPaySection`, `PupilPrivacyCard`), `TeachingTab`, `CommsTab`, `PlatformTab`, `StudentSettingsPage`, `StudentCredentialModal`, `StaffSettingsPage`.
 - **student** (StudentDashboard.jsx): `StudentDashboard`, `StudentSessionsPage`, `StudentSessionDrawer`, `StudentClassesPage`, `StudentClassesList`, `StudentClassCard`, `StudentClassDetail`, `ClassAnnRow`.
 - **owner console** (SuperAdmin, Plans, PublicPages): `SuperAdminDashboard`, `SACentresPage`, `SAUsersPage`, `SARevenuePage`, `SAEngagementPage`, `SASystemPage`, `SASupportPage` + `SASupportSessionModal`, `SASecurityPage`, `SAPricingPage` (`PlanEditorModal`, `PlanTrialModal`, `PlanCodeModal`), `SAControlsPage` (`SAModeModal`, `SAFlagAccountsModal`, `PublicPagesCard`), `SAStoragePage`, `OnboardAccountWizard`, `SADetailRow`, `SAActionList`/`Row`, `SARegionMap`, `SourceNote`, `StatusPage`, `MaintenanceScreen`, `PreviewStrip`.
 - **solo** (Solo.jsx, a separate shell): `SoloShell`, `SoloTopBar`, `SoloDashboard`, `SoloStudents`, `SoloStudentDetail` (and its five cards), `SoloTimetable`, `SoloLessons`, `SoloAttendance`, `SoloInvoices`, `SoloEarnings`, `SoloSafeguarding`, `SoloBilling`, `SoloTracking`, `SoloReports`, `SoloProgress`, `SoloInvite`, `RegisterDrawer`, `ReopenModal`, `ConcernModal`, `PaymentModal`, `SessionEnd`, `SessionLine`, `NameCell`.

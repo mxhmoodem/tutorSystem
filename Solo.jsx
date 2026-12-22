@@ -1071,7 +1071,7 @@ const SoloSafeguarding = () => {
             {m.escalation.map((x, i) => (
               <KV key={x.label} k={x.label} last={i === m.escalation.length - 1}>{x.value}<div><a href={`tel:${x.phone.replace(/\s/g, '')}`} style={{ color: DS.accent, textDecoration: 'none' }}>{x.phone}</a></div></KV>
             ))}
-            <Muted style={{ marginTop: 12 }}>Klasio keeps your record. It doesn't review it and it can't escalate for you — that decision and that call are yours.</Muted>
+            <Muted style={{ marginTop: 12 }}>{BRAND.name} keeps your record. It doesn't review it and it can't escalate for you — that decision and that call are yours.</Muted>
           </Pad>
         </Card>
       </Cols>
@@ -1184,7 +1184,7 @@ const SoloTracking = () => {
     <div style={pageFrame()}>
       <PageHeader title="Tracking" subtitle="Every mark you've recorded, one row a student" actions={<Btn small icon="plus">Add a mark</Btn>} />
       <Card>
-        <Table cols={['Student', 'Latest', 'Marked', { label: 'Score', align: 'right' }, { label: 'First this term', align: 'right' }]}
+        <Table cols={['Student', 'Latest', 'Marked', { label: 'Score', align: 'right' }, { label: 'First mark', align: 'right' }]}
           rows={m.students.map(s => {
             const list = m.tracking[s.id] || [];
             const last = list[list.length - 1], first = list[0];
@@ -1325,10 +1325,6 @@ const SoloTopBar = ({ page, onToggleSidebar, collapsed }) => {
         <Segmented value={m.tier.id} onChange={(id) => window.soloActions.setTier(id)} options={window.listSoloTiers().map(t => ({ id: t.id, label: t.label }))} />
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 10 }} title={`${m.tier.label}${m.tier.monthly ? ` · £${m.tier.monthly} a month` : ''}`}>
-        <div style={{ width: 6, height: 6, borderRadius: '50%', background: DS.success }} />
-        <span style={{ fontSize: 12, color: DS.muted, whiteSpace: 'nowrap' }}>{m.tutor.term}</span>
-      </div>
       <div style={{ width: 1, height: 22, background: DS.border, margin: '0 6px' }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <Avatar name={m.tutor.name} size={28} color={DS.accent} />

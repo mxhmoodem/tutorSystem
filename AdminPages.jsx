@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-//  Klasio — Extra Admin Pages
+//  All Aces — Extra Admin Pages
 // ══════════════════════════════════════════════════════════════
 
 // ─── Shared admin store (localStorage-backed) ───────────────────────────────────
@@ -86,7 +86,7 @@ const useAdminStore = () => {
   // their own. The input is validated against the one registry; null resets the
   // class to its subject default (both fields cleared). A refusal writes nothing.
   const setClassBackground = (classId, input, actor) => {
-    const K = window.klasioCovers;
+    const K = window.allAcesCovers;
     const cls = store.classes.find(c => c.id === classId);
     if (!cls) return { ok: false, error: 'not_found' };
     if (!K.canChangeBackground(actor, cls)) return { ok: false, error: 'forbidden' };
@@ -323,7 +323,7 @@ const AdminStudentsPage = () => {
   const exportCsv = () => {
     const header = ['name', 'year', 'attendance', 'hw', 'attainment', 'status'];
     const rows = filtered.map(s => [studentName(s), s.year, s.attendance, s.hw, window.studentAttainment(s) ?? '', cm.isAtRisk(s) ? 'at-risk' : 'on-track']);
-    (window.klasioAudit || (() => {}))('export_csv', `students (${rows.length} records)`);
+    (window.allAcesAudit || (() => {}))('export_csv', `students (${rows.length} records)`);
     try {
       const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1156,7 +1156,7 @@ const studentAnalytics = (student, enrolledClasses) => {
   // (decision #50) — the profile no longer invents a score. `base` only seeds the
   // extras that are still synthesised (effort ratings, the homework feed) and
   // falls back to 70 for a pupil with no results yet.
-  const S = window.klasioScores ? window.klasioScores.getStudentScoreSeries(student.id) : { attainment: [], homework: [], attainmentAvg: null };
+  const S = window.allAcesScores ? window.allAcesScores.getStudentScoreSeries(student.id) : { attainment: [], homework: [], attainmentAvg: null };
   const attainment = S.attainmentAvg;
   const base = attainment != null ? attainment : 70, hwBase = student.hw || 75, attBase = student.attendance || 92;
   const alevel = /1[23]/.test(student.year || '');
@@ -1169,7 +1169,7 @@ const studentAnalytics = (student, enrolledClasses) => {
 
   // Trend = the pupil's actual results in date order, beside each paper's class average.
   const classAvgFor = (e) => {
-    const a = window.klasioScores ? window.klasioScores.classAssessments(e.classId).find(x => x.id === e.assessmentId) : null;
+    const a = window.allAcesScores ? window.allAcesScores.classAssessments(e.classId).find(x => x.id === e.assessmentId) : null;
     return a && a.classAvgPct != null ? a.classAvgPct : null;
   };
   const trend = S.attainment.map(e => e.pct);
@@ -1179,14 +1179,14 @@ const studentAnalytics = (student, enrolledClasses) => {
 
   // One row per class the pupil is enrolled in, from that class's results.
   // Predicted + target are the teacher's stored judgement (decision #28,
-  // klasioTargets) — never derived from a score. "On track" IS derived: the latest
+  // allAcesTargets) — never derived from a score. "On track" IS derived: the latest
   // result's indicative grade is at or above the target (v_student_progress).
   const subjectRows = (enrolledClasses.length ? enrolledClasses : subjects.map(s => ({ id:null, name:s, teacher:teacherFor(s) }))).map(c => {
     const pts = c.id ? S.attainment.filter(e => e.classId === c.id).map(e => e.pct) : [];
     const score = pts.length ? pts[pts.length - 1] : null;
-    const tgt = c.id && window.klasioTargets ? window.klasioTargets.get(student.id, c.id) : null;
-    const level = c.id && window.klasioTargets ? window.klasioTargets.levelForClass(c, student) : (alevel ? 'A-Level' : 'GCSE');
-    const G = window.klasioGrades;
+    const tgt = c.id && window.allAcesTargets ? window.allAcesTargets.get(student.id, c.id) : null;
+    const level = c.id && window.allAcesTargets ? window.allAcesTargets.levelForClass(c, student) : (alevel ? 'A-Level' : 'GCSE');
+    const G = window.allAcesGrades;
     const indicative = score != null && G ? G.pctToGrade(score, { level }) : null;
     const order = G ? G.gradesFor({ level }) : [];
     const onTrack = (indicative && tgt && tgt.target && order.includes(tgt.target)) ? order.indexOf(indicative) <= order.indexOf(tgt.target) : null;
@@ -2675,8 +2675,8 @@ const AddClassPage = () => {
     }, form.studentIds);
     if (window.markCentreSetup) window.markCentreSetup('classes');   // setup step: a class now exists at this centre
     // Close the teacher's request that this class answers, linking the new class.
-    if (prefill && prefill.requestId && window.klasioClassRequests) {
-      window.klasioClassRequests.decide(prefill.requestId, 'actioned',
+    if (prefill && prefill.requestId && window.allAcesClassRequests) {
+      window.allAcesClassRequests.decide(prefill.requestId, 'actioned',
         `Class created: ${form.name.trim()} · ${form.day} ${timeValue}${form.room.trim() ? ` · ${form.room.trim()}` : ''}.`, { resultClassId: newId });
       window.__classesPane = 'requests';
     }
@@ -3102,7 +3102,7 @@ const ClassDetailPage = () => {
   const fill = cls.capacity ? Math.min(100, Math.round((cls.students / cls.capacity) * 100)) : 0;
   // The class's background, through the one read path (classCovers.jsx). A centre
   // admin may change any class's background.
-  const background = window.klasioCovers.classCover(cls, store.subjects);
+  const background = window.allAcesCovers.classCover(cls, store.subjects);
 
   // Cover (substitute) state for this class.
   const cover = cls.cover;
@@ -3116,25 +3116,25 @@ const ClassDetailPage = () => {
   // ── Derived rollups — every number traces to ground-truth records ──
   const rnd = seededRand(cls.id);
   // Class attainment from this class's assessment results (decision #50).
-  const avgScore   = (window.klasioScores && window.klasioScores.classAttainment(cls.id).avg) || 0;
+  const avgScore   = (window.allAcesScores && window.allAcesScores.classAttainment(cls.id).avg) || 0;
   const attendance = roster.length ? Math.round(roster.reduce((a, s) => a + (s.attendance || 0), 0) / roster.length) : 0;
 
   // Homework set for this class — the SAME source the teacher class workspace reads
-  // (the homework store, via window.klasioHomework), so admin and teacher never
+  // (the homework store, via window.allAcesHomework), so admin and teacher never
   // disagree. Read-only: the admin views but never authors an assignment.
-  const classHw = window.klasioHomework ? window.klasioHomework.listClassHomework(cls.group) : [];
-  const hwCompletion = window.klasioHomework
-    ? window.klasioHomework.getHomeworkCounts({ classLabel: cls.group }).submissionRate
+  const classHw = window.allAcesHomework ? window.allAcesHomework.listClassHomework(cls.group) : [];
+  const hwCompletion = window.allAcesHomework
+    ? window.allAcesHomework.getHomeworkCounts({ classLabel: cls.group }).submissionRate
     : 0;
 
   // Lesson plans recorded for this class — read straight from the plans store, keyed
   // by class group. Read-only (D2). State derives from the plan date vs today.
   // Planned lessons for THIS class id (decision #47) — each joins its reusable
   // lesson for the content; notes/reflection are this class's own.
-  const plans = window.klasioLessons ? window.klasioLessons.deliveriesForClass(cls.id).map(d => {
-    const l = window.klasioLessons.getLesson(d.lessonId) || {};
+  const plans = window.allAcesLessons ? window.allAcesLessons.deliveriesForClass(cls.id).map(d => {
+    const l = window.allAcesLessons.getLesson(d.lessonId) || {};
     const owner = (store.teachers.find(t => t.id === l.ownerId) || {}).name || null;
-    const nFiles = window.klasioResources && window.klasioResources.contextLinkCount ? window.klasioResources.contextLinkCount('lesson', d.lessonId) : 0;
+    const nFiles = window.allAcesResources && window.allAcesResources.contextLinkCount ? window.allAcesResources.contextLinkCount('lesson', d.lessonId) : 0;
     return { ...d, lesson: l, owner, nFiles };
   }) : [];
 
@@ -3319,7 +3319,7 @@ const ClassDetailPage = () => {
           rows={roster.map(s => {
             const chips = attentionChips(s);
             const attn = window.studentAttainment(s);
-            const grade = attn == null ? '—' : window.klasioStudent ? window.klasioStudent.formatGrade(attn, gradeLevel) : attn;
+            const grade = attn == null ? '—' : window.allAcesStudent ? window.allAcesStudent.formatGrade(attn, gradeLevel) : attn;
             return [
               <div>
                 <button onClick={() => adminNav('student_profile', s.id)} style={{ background:'none', border:'none', padding:0, cursor:'pointer', textAlign:'left' }}>
@@ -3512,7 +3512,7 @@ const ClassDetailPage = () => {
 
       <ClassFormModal open={modalOpen} onClose={() => setModalOpen(false)} onSave={handleSave} store={store} teachers={store.teachers} editing={cls} />
       <ClassBackgroundDialog open={backgroundOpen} onClose={() => setBackgroundOpen(false)}
-        cover={background} classId={cls.id} subjectName={window.klasioCovers.coverSubjectName(cls, store.subjects)}
+        cover={background} classId={cls.id} subjectName={window.allAcesCovers.coverSubjectName(cls, store.subjects)}
         title={cls.name} subtitle={`${cls.group} · ${cls.day} ${cls.time} · ${cls.room || 'No room'} · ${cls.teacher}`}
         onSave={sel => store.setClassBackground(cls.id, sel, { role: 'admin' })} />
       <CoverModal open={coverOpen} onClose={() => setCoverOpen(false)} store={store} awayName={cls.teacher} classes={[cls]}
@@ -4202,13 +4202,13 @@ const TeacherProfilePage = () => {
                   {teacher.status === 'inactive'
                     ? <Btn variant="secondary" icon="user" onClick={() => {
                         store.updateTeacher(teacher.id, { status: 'active' });
-                        const rid = window.klasioResources && window.klasioResources.staffIdByName(teacher.name);
-                        if (rid && window.klasioResources.reactivate) window.klasioResources.reactivate(rid);
+                        const rid = window.allAcesResources && window.allAcesResources.staffIdByName(teacher.name);
+                        if (rid && window.allAcesResources.reactivate) window.allAcesResources.reactivate(rid);
                       }}>Reactivate</Btn>
                     : <Btn variant="secondary" icon="logout" onClick={() => {
                         store.updateTeacher(teacher.id, { status: 'inactive' });
-                        const rid = window.klasioResources && window.klasioResources.staffIdByName(teacher.name);
-                        if (rid && window.klasioResources.deactivate) window.klasioResources.deactivate(rid);
+                        const rid = window.allAcesResources && window.allAcesResources.staffIdByName(teacher.name);
+                        if (rid && window.allAcesResources.deactivate) window.allAcesResources.deactivate(rid);
                         setOffboardOpen(true);
                       }}>Deactivate</Btn>}
                   <Btn variant="secondary" icon="message" onClick={() => window.__navigate && window.__navigate('admin', 'comms:messages')}>Message</Btn>
@@ -4224,7 +4224,7 @@ const TeacherProfilePage = () => {
         subtitle="Their teaching continues to be attributed to them. Decide what happens to their files.">
         {window.OffboardResourcesStep
           ? <window.OffboardResourcesStep
-              staffId={window.klasioResources && window.klasioResources.staffIdByName(teacher.name)}
+              staffId={window.allAcesResources && window.allAcesResources.staffIdByName(teacher.name)}
               staffName={teacher.name}
               onDone={() => setOffboardOpen(false)} />
           : null}

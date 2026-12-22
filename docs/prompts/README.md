@@ -1,6 +1,6 @@
-# Klasio build prompts
+# All Aces build prompts
 
-One prompt per phase of `docs/klasio-development-plan.md`, generated from the plan and `docs/Klasio-Data-Layer-Reference.md` (v5). Paste a prompt into Claude Code from the root of the `klasio` monorepo. These docs live in this repo (the prototype), so a prompt reads them at `../tutorSystem/docs/`.
+One prompt per phase of `docs/all-aces-development-plan.md`, generated from the plan and `docs/AllAces-Data-Layer-Reference.md` (v5). Paste a prompt into Claude Code from the root of the `klasio` monorepo. These docs live in this repo (the prototype), so a prompt reads them at `../tutorSystem/docs/`.
 
 **The plan and reference are the spec; a prompt is the work order.** A prompt names what to build and points at the spec, and doesn't restate column lists, so the two can't drift apart. Where a prompt and the spec disagree, the spec wins. The building agent stops and reports the conflict, and the prompt gets fixed here.
 

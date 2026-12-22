@@ -37,7 +37,7 @@ If any of these isn't true, stop and report.
 
 ## 3. Part 17A — Marketing site (`klasio-marketing`)
 
-1. **Rename** every remaining "Klayo" to "Klasio", including the `package.json` name, and apply the teal brand.
+1. **Rename** every remaining old product name to "All Aces" in visible copy, metadata and the `package.json` description (infra identifiers follow the runbook's rename checklist), and apply the teal brand.
 2. **Pages and SEO:** the pages the plan names, for `klasio.com`, with SEO metadata and structured data.
    - The copy is about tuition centres and private tutors.
    - **No AI claims or AI-flavoured copy.**

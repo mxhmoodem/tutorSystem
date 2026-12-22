@@ -46,7 +46,7 @@ _[tool: grep]_
 
 _[tool: read_file]_
 
-The API is `[values, setTweak]` tuple, not an object. My App script has the wrong destructuring — that's the crash. Let me fix TutorOS.html:
+The API is `[values, setTweak]` tuple, not an object. My App script has the wrong destructuring — that's the crash. Let me fix AllAces.html:
 
 _[tool: str_replace_edit]_
 
@@ -56,7 +56,7 @@ _[tool: done]_
 
 _[tool: fork_verifier_agent]_
 
-TutorOS is live — clean render, no errors. Here's what was built:
+All Aces is live — clean render, no errors. Here's what was built:
 
 **4 screens, all in one file:**
 - **Marketing site** — hero, feature columns (Teaching / Analytics / Parent engagement), testimonials, 3-tier pricing (Starter £49 / Pro £129 / Enterprise £299), footer
@@ -121,7 +121,7 @@ _[tool: write_file]_
 
 _[tool: str_replace_edit]_
 
-Now update TutorOS.html to wire in all the new pages:
+Now update AllAces.html to wire in all the new pages:
 
 _[tool: str_replace_edit]_
 
@@ -175,7 +175,7 @@ _[tool: str_replace_edit]_
 
 _[tool: str_replace_edit]_
 
-Also remove the now-unused constants from TutorOS.html:
+Also remove the now-unused constants from AllAces.html:
 
 _[tool: str_replace_edit]_
 
@@ -187,7 +187,7 @@ Both fixes applied — admin sub-pages now render correctly and the role-switche
 
 ## User
 
-Export this design as a PPTX (screenshot mode): TutorOS.html
+Export this design as a PPTX (screenshot mode): AllAces.html
 
 ## Assistant
 
@@ -199,7 +199,7 @@ _[tool: show_to_user]_
 
 _[tool: gen_pptx]_
 
-Done — **TutorOS.pptx** downloaded with all 13 screens as full-bleed slides:
+Done — **AllAces.pptx** downloaded with all 13 screens as full-bleed slides:
 
 1. Marketing / Landing page
 2. Admin — Dashboard
@@ -258,7 +258,7 @@ Use the **Tweaks panel** to jump instantly to any of the 18 screens. Let me know
 
 ## User
 
-Save as standalone HTML: TutorOS.html
+Save as standalone HTML: AllAces.html
 
 ## Assistant
 
